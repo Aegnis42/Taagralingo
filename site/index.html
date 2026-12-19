@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8">
 <title>La Voie des Lunes</title>
-<meta name="claude:search" content="Un jeu pour apprendre le ta'agra, la langue des Khajiits, en français. On suit une piste de caravane en douze étapes faites de leçons courtes : choix, paires, phrases à remettre en ordre, mots à écrire, épreuves. Le voyageur gagne des pièces, garde une série de jours, habille sa mascotte khajiit et consulte un grimoire de règles. Un compte facultatif enregistre sa progression. Décor médiéval fantastique de désert, deux lunes au crépuscule. Application de langue, vocabulaire, leçons ludiques.">
+<meta name="claude:search" content="Un jeu pour apprendre le ta'agra, la langue des Khajiits, en français. Chaque étape est une constellation dont les étoiles s'allument au fil de leçons courtes : choix, paires, phrases, écriture, prononciation, combats. Le voyageur gagne des niveaux, des atouts, des pièces et des hauts faits, et suit des quêtes chaque jour. Décor de nuit nordique, deux lunes, montagnes enneigées. Application de langue, vocabulaire, leçons ludiques.">
+<meta name="theme-color" content="#0b0e11">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@400;500;600&family=Sofia+Sans+Semi+Condensed:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header id="barre">
   <a class="marque" href="#chemin">La Voie des Lunes</a>
   <nav id="menu" aria-label="Pages">
-    <a href="#chemin">Chemin</a><a href="#revision">Révision</a><a href="#grimoire">Grimoire</a><a href="#boutique">Boutique</a>
+    <a href="#chemin">Chemin</a><a href="#revision">Révision</a><a href="#grimoire">Grimoire</a><a href="#heros">Héros</a><a href="#boutique">Boutique</a>
   </nav>
   <div id="compteurs" aria-label="Progression"></div>
   <a id="lien-compte" href="#compte">Compte</a>
@@ -24,6 +25,7 @@
   <button type="button" class="lien" id="sauvegarde">Sauvegarder ou transférer ma progression</button>
 </footer>
 <section id="lecon" hidden aria-label="Leçon en cours"></section>
+<div id="annonces" role="status" aria-live="polite"></div>
 <dialog id="boite"></dialog>
 <script src="lecons.js"></script>
 <script src="dessins.js"></script>

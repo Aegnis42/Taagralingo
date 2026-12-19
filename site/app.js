@@ -15,15 +15,22 @@ function nettoyer(d) {
   d = o(d);
   const achats = ['grenat', ...(Array.isArray(d.achats) ? d.achats : []).filter(x => ETAL.some(e => e[0] === x))];
   return { fait: nombres(d.fait), coffres: nombres(d.coffres), jours: nombres(d.jours), rates: nombres(d.rates), pieces: n(d.pieces), xp: n(d.xp), but: [15, 30, 60].includes(d.but) ? d.but : 30,
-    son: d.son !== false, micro: d.micro !== false, achats: [...new Set(achats)], cape: COULEURS[d.cape] && achats.includes(d.cape) ? d.cape : 'grenat', coiffe: ['turban', 'sorcier', 'couronne'].includes(d.coiffe) && achats.includes(d.coiffe) ? d.coiffe : '' };
+    son: d.son !== false, micro: d.micro !== false, achats: [...new Set(achats)], atouts: ATOUTS.map(a => a[0]).filter(x => Array.isArray(d.atouts) && d.atouts.includes(x)),
+    total: nombres(d.total), succes: nombres(d.succes), quetes: Object.fromEntries(Object.entries(nombres(d.quetes)).filter(([k]) => k.startsWith(jour()))), auj: { ...nombres(d.auj), d: typeof d.auj?.d === 'string' ? d.auj.d : '' }, cape: COULEURS[d.cape] && achats.includes(d.cape) ? d.cape : 'grenat', coiffe: ETAL.some(e => e[0] === d.coiffe && e[3] === 'coiffe') && achats.includes(d.coiffe) ? d.coiffe : '' };
 }
 /** Réunit deux progressions (deux appareils) sans rien perdre de ce qui est acquis. */
 function fusion(a, b) {
   a = nettoyer(a); b = nettoyer(b);
   const max = (x, y) => { const r = { ...x }; for (const k in y) r[k] = Math.max(r[k] || 0, y[k]); return r; };
-  return { ...a, fait: max(a.fait, b.fait), coffres: max(a.coffres, b.coffres), jours: max(a.jours, b.jours), rates: max(a.rates, b.rates), pieces: Math.max(a.pieces, b.pieces), xp: Math.max(a.xp, b.xp), achats: [...new Set([...a.achats, ...b.achats])], but: b.but, son: b.son, micro: b.micro, cape: b.cape, coiffe: b.coiffe };
+  return { ...a, fait: max(a.fait, b.fait), coffres: max(a.coffres, b.coffres), jours: max(a.jours, b.jours), rates: max(a.rates, b.rates), pieces: Math.max(a.pieces, b.pieces), xp: Math.max(a.xp, b.xp), atouts: ATOUTS.map(x => x[0]).filter(x => a.atouts.includes(x) || b.atouts.includes(x)),
+    total: max(a.total, b.total), succes: max(a.succes, b.succes), quetes: max(a.quetes, b.quetes), auj: a.auj.d === b.auj.d ? { ...max(a.auj, b.auj), d: a.auj.d } : a.auj.d > b.auj.d ? a.auj : b.auj, achats: [...new Set([...a.achats, ...b.achats])], but: b.but, son: b.son, micro: b.micro, cape: b.cape, coiffe: b.coiffe };
 }
-const ETAL = [['grenat', 'Cape grenat', 0, 'cape'], ['turquoise', "Cape de l'oasis", 40, 'cape'], ['safran', 'Cape de safran', 70, 'cape'], ['nuit', 'Cape de nuit', 100, 'cape'], ['turban', 'Turban du caravanier', 60, 'coiffe'], ['sorcier', 'Chapeau de mage', 120, 'coiffe'], ['couronne', 'Couronne des dunes', 250, 'coiffe']];
+const ETAL = [['grenat', 'Cape grenat', 0, 'cape'], ['turquoise', "Cape de l'oasis", 40, 'cape'], ['safran', 'Cape de safran', 70, 'cape'], ['nuit', 'Cape de nuit', 100, 'cape'], ['ecailles', "Cape d'écailles", 200, 'cape'], ['turban', 'Turban du caravanier', 60, 'coiffe'], ['sorcier', 'Chapeau de mage', 120, 'coiffe'], ['casque', 'Casque à cornes', 180, 'coiffe'], ['couronne', 'Couronne des dunes', 250, 'coiffe']];
+/** Atouts : [id, branche, nom, effet]. Le second de chaque branche demande le premier. Un point par niveau gagné. */
+const ATOUTS = [['vigueur', 'Corps', 'Vigueur', 'Une vie de plus à chaque leçon'], ['ours', 'Corps', "Cœur d'ours", 'Encore une vie de plus'],
+  ['flair', 'Esprit', 'Flair', 'Une fois par leçon, écarte des mauvaises réponses'], ['elan', 'Esprit', 'Élan', "Double l'expérience des enchaînements"],
+  ['negoce', 'Bourse', 'Négoce', "Un quart d'or en plus à chaque leçon"], ['tresor', 'Bourse', 'Main heureuse', "15 pièces de plus par coffre"],
+  ['feu', 'Veille', 'Feu de camp', 'Un jour manqué par semaine ne casse plus ta série'], ['aube', 'Veille', "Premier rayon", "10 d'expérience en plus pour la première leçon du jour"]];
 const lireInvite = () => { try { return nettoyer(JSON.parse(localStorage.getItem(CLE) || '{}')); } catch (e) { return nettoyer(); } };
 let P = lireInvite();
 const compte = creerComptes({
@@ -33,8 +40,66 @@ const compte = creerComptes({
     if (quoi === 'compte' && !S && !$('vue').contains(document.activeElement?.closest?.('form'))) afficher(); }
 });
 const garder = () => { if (compte.noter()) return; try { localStorage.setItem(CLE, JSON.stringify(P)); } catch (e) { /* tant pis */ } };
-const jour = (d = 0) => { const t = new Date(); t.setDate(t.getDate() + d); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
-function serie() { let n = 0, d = P.jours[jour()] ? 0 : -1; while (P.jours[jour(d)]) { n++; d--; } return n; }
+function jour(d = 0) { const t = new Date(); t.setDate(t.getDate() + d); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; }
+/** Jours de suite. Avec l'atout Feu de camp, un jour manqué isolé est pardonné tous les sept jours joués. */
+function serie() {
+  let n = 0, d = P.jours[jour()] ? 0 : -1, depuis = 7;
+  for (;;) {
+    if (P.jours[jour(d)]) { n++; depuis++; d--; }
+    else if (atout('feu') && depuis >= 7 && P.jours[jour(d - 1)]) { depuis = 0; d--; }
+    else return n;
+  }
+}
+
+// ───────── Niveaux, quêtes du jour, hauts faits ─────────
+const atout = id => P.atouts.includes(id);
+/** Le niveau 2 demande 40 points d'expérience, puis chaque niveau 10 de plus que le précédent. */
+function niveau(xp = P.xp) { let n = 1, cout = 40; while (xp >= cout) { xp -= cout; n++; cout += 10; } return { n, dans: xp, cout }; }
+const TITRES = ['Patte novice', 'Patte agile', 'Compagnon de route', 'Griffe des sables', 'Voix de la caravane', 'Ombre des dunes', 'Œil du désert', 'Mémoire du clan', 'Danse des lunes', 'Crinière'];
+const titre = n => TITRES[Math.min(TITRES.length, Math.ceil(n / 2)) - 1];
+const points = () => Math.max(0, Math.min(ATOUTS.length, niveau().n - 1) - P.atouts.length);
+/** Compte pour aujourd'hui et pour toujours. haut : garde le meilleur score au lieu d'ajouter. */
+function compter(quoi, v = 1, haut = false) {
+  if (P.auj.d !== jour()) P.auj = { d: jour() };
+  for (const o of [P.auj, P.total]) o[quoi] = haut ? Math.max(o[quoi] || 0, v) : (o[quoi] || 0) + v;
+}
+const QUETES = [['xp', "Gagne 40 points d'expérience", 40], ['haltes', 'Termine 2 leçons', 2], ['justes', 'Donne 25 bonnes réponses', 25], ['parfaits', 'Termine une leçon sans faute', 1], ['combo', 'Enchaîne 8 bonnes réponses', 8], ['revisions', 'Fais une révision', 1]];
+const PRIME = 15;
+/** Trois quêtes par jour, les mêmes pour tous. */
+function quetesDuJour() {
+  const n = Math.floor(Date.parse(jour()) / 864e5), q = [n % 6, (n + 1 + (n / 6 | 0) % 2) % 6, (n + 4) % 6];
+  return q.map(i => { const [id, texte, but] = QUETES[i], fait = id === 'xp' ? P.jours[jour()] || 0 : P.auj.d === jour() ? P.auj[id] || 0 : 0; return { id, texte, but, fait: Math.min(but, fait) }; });
+}
+const complete = c => !!P.fait[c + 'e'], completes = () => LECONS.filter((_, c) => complete(c)).length;
+const SUCCES = [['pas', 'Premiers pas', 'Termine une leçon', () => Object.keys(P.fait).length > 0], ['parfait', 'Sans une éraflure', 'Termine une leçon sans faute', () => P.total.parfaits > 0],
+  ['combo', 'Langue déliée', 'Enchaîne 12 bonnes réponses', () => P.total.combo >= 12], ['loup', 'Premier sang', 'Remporte un combat', () => completes() > 0],
+  ['six', 'À mi-ciel', 'Remporte 6 combats', () => completes() >= 6], ['dragon', 'Tueur de dragon', 'Bats le Dragon ancien', () => complete(11)], ['ciel', 'Ciel complet', 'Remporte les 12 combats', () => completes() === LECONS.length],
+  ['cent', 'Cent bonnes réponses', 'Donne 100 bonnes réponses', () => P.total.justes >= 100], ['mille', 'Mille bonnes réponses', 'Donne 1 000 bonnes réponses', () => P.total.justes >= 1000],
+  ['trois', 'Trois nuits', 'Joue 3 jours de suite', () => serie() >= 3], ['sept', 'Sept nuits', 'Joue 7 jours de suite', () => serie() >= 7], ['lune', 'Une lune entière', 'Joue 30 jours de suite', () => serie() >= 30],
+  ['voix', 'Voix du désert', 'Prononce 10 fois juste au micro', () => P.total.voix >= 10], ['quetes', 'Parole tenue', 'Accomplis 10 quêtes', () => P.total.quetes >= 10],
+  ['niveau', 'Griffe confirmée', 'Atteins le niveau 10', () => niveau().n >= 10], ['garde', 'Garde-robe', 'Achète 5 tenues', () => P.achats.length > 5]];
+/** Bandeau à la manière du jeu, un à la fois. */
+const file = [];
+function annoncer(petit, grand) {
+  file.push([petit, grand]);
+  if (file.length > 1) return;
+  (function suivant() {
+    if (!file.length) return;
+    if (S && !S.fin) return void setTimeout(suivant, 500); // jamais par-dessus un exercice
+    $('annonces').innerHTML = `<div><small>${ech(file[0][0])}</small>${ech(file[0][1])}</div>`;
+    setTimeout(() => { file.shift(); $('annonces').innerHTML = ''; suivant(); }, 3400);
+  })();
+}
+/** Verse les primes des quêtes finies et note les nouveaux hauts faits. */
+function bilan() {
+  for (const q of quetesDuJour()) {
+    const cle = `${jour()}:${q.id}`;
+    if (q.fait < q.but || P.quetes[cle]) continue;
+    P.quetes[cle] = 1; P.pieces += PRIME; compter('quetes');
+    annoncer(`Quête accomplie, ${PRIME} pièces d'or`, q.texte);
+  }
+  for (const [id, nom, , test] of SUCCES) if (!P.succes[id] && test()) { P.succes[id] = 1; annoncer('Haut fait', nom); }
+}
 
 // ───────── Chemin : chaque leçon devient plusieurs haltes ─────────
 const utile = ([ta, fr]) => !/^-|\/|…/.test(ta) && !/^conditionnel/.test(fr) && norm(ta) !== norm(fr);
@@ -136,11 +201,11 @@ function fabriquerRevision() {
 
 // ───────── Sons ─────────
 let audio;
-function son(ok) {
+function son(ok, notes) {
   if (!P.son) return;
   try {
     audio ??= new AudioContext();
-    (ok ? [523, 784] : [220, 165]).forEach((f, i) => { const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * .1; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.14, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .24); });
+    (notes || (ok ? [523, 784] : [220, 165]).map(f => ok ? f * 2 ** (Math.min(S?.combo || 0, 12) / 24) : f)).forEach((f, i) => { const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * .1; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.14, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .24); });
   } catch (e) { /* pas de son */ }
 }
 
@@ -149,8 +214,8 @@ let S = null; // { id, q, n (réussis), vies, fautes, r (réponse en cours), v (
 const VIES = 5, ESSAIS = 3;
 let lu = null; // exercice dont l'audio a déjà été lu tout seul
 function commencer(id) {
-  S = { id, q: id === 'revision' ? fabriquerRevision() : id === 'voix' ? fabriquerVoixLibre() : fabriquer(halte(id)), n: 0, vies: VIES, fautes: 0, r: {}, v: null, fin: null };
-  audio ??= null; lu = null;
+  S = { id, q: id === 'revision' ? fabriquerRevision() : id === 'voix' ? fabriquerVoixLibre() : fabriquer(halte(id)), n: 0, vies: VIES + atout('vigueur') + atout('ours'), fautes: 0, combo: 0, meilleur: 0, flair: atout('flair'), r: {}, v: null, fin: null };
+  lu = null; $('annonces').innerHTML = '';
   if (S.q.some(e => e.k === 'parler')) parole.preparer();
   dessinerLecon(); instantane();
 }
@@ -173,8 +238,17 @@ function valider() {
   if (ok && e.oral) note = e.sens;
   S.v = { ok, note, bonne: (e.k === 'choix' ? e.o[e.a] : e.bonne) + (e.oral ? ` (${e.sens})` : '') };
   if (e.mot) { P.rates[e.mot] = Math.max(0, (P.rates[e.mot] || 0) + (ok ? -1 : 2)); garder(); }
-  if (!ok) { S.fautes++; if (!LIBRES.includes(S.id)) S.vies--; }
+  if (ok) reussite(); else { S.fautes++; S.combo = 0; if (!LIBRES.includes(S.id)) S.vies--; }
   son(ok); dessinerLecon(); instantane();
+}
+function reussite() { S.combo++; S.meilleur = Math.max(S.meilleur, S.combo); compter('justes'); compter('combo', S.combo, true); garder(); }
+/** Atout Flair : retire deux mauvaises réponses, ou une seule s'il n'y a que trois choix. */
+function flairer() {
+  const e = S.q[0]; if (!S.flair || S.v || e.k !== 'choix') return;
+  S.flair = false;
+  S.r.ote = melange(e.o.map((_, i) => i).filter(i => i !== e.a)).slice(0, e.o.length > 3 ? 2 : 1);
+  if (S.r.ote.includes(S.r.c)) delete S.r.c;
+  dessinerLecon(); instantane();
 }
 function avancer(libre) {
   const e = S.q.shift();
@@ -185,13 +259,19 @@ function avancer(libre) {
   dessinerLecon(); instantane();
 }
 function terminer() {
-  const h = halte(S.id), parfait = !S.fautes, xp = (h?.type === 'epreuve' ? 20 : 10) + (parfait ? 5 : 0), pieces = h && !P.fait[h.id] ? 10 : 4;
-  const premier = !P.jours[jour()];
+  const h = halte(S.id), parfait = !S.fautes, premier = !P.jours[jour()], avant = niveau().n;
+  const elan = Math.floor(S.meilleur / 5) * (atout('elan') ? 4 : 2);
+  const xp = (h?.type === 'epreuve' ? 20 : 10) + (parfait ? 5 : 0) + elan + (premier && atout('aube') ? 10 : 0);
+  const pieces = Math.round((h && !P.fait[h.id] ? 10 : 4) * (atout('negoce') ? 1.25 : 1));
   P.xp += xp; P.pieces += pieces; P.jours[jour()] = (P.jours[jour()] || 0) + xp;
   if (h) { P.fait[h.id] = 1; if (h.type === 'epreuve') CHEMIN.filter(x => x.c === h.c).forEach(x => { P.fait[x.id] = 1; }); }
-  garder(); S.fin = { xp, pieces, parfait, serie: premier ? serie() : 0 };
+  compter('haltes'); if (parfait) compter('parfaits'); if (S.id === 'revision') compter('revisions');
+  bilan(); garder();
+  const n = niveau().n;
+  S.fin = { xp, pieces, parfait, combo: S.meilleur, serie: premier ? serie() : 0, niveau: n > avant ? n : 0, vaincu: h?.type === 'epreuve' ? h.c : undefined };
+  if (n > avant) son(true, [262, 392, 523, 659, 784]);
 }
-function quitter() { S = null; parole.taire(); parole.finir(); $('lecon').hidden = true; document.body.classList.remove('en-lecon'); instantane(); afficher(); $('vue').querySelector('.ici')?.scrollIntoView({ block: 'center' }); }
+function quitter() { const h = halte(S.id), fini = S.fin && !S.fin.perdu; if (h) ciel = fini && P.fait[h.c + 'e'] && P.coffres[h.c] ? null : h.c; S = null; parole.taire(); parole.finir(); $('lecon').hidden = true; document.body.classList.remove('en-lecon'); instantane(); afficher(); if (h) $('ciel')?.scrollIntoView(); }
 
 /** Enregistre, fait juger, puis montre les mots justes et les mots à reprendre. */
 async function parlerMaintenant() {
@@ -214,6 +294,7 @@ async function parlerMaintenant() {
   else if (d) {
     s.r.mots = d.mots; s.r.essais = (s.r.essais || 0) + 1;
     if (e.mot) { P.rates[e.mot] = Math.max(0, (P.rates[e.mot] || 0) + (d.ok ? -1 : s.r.essais === 1 ? 1 : 0)); garder(); }
+    if (d.ok) { reussite(); compter('voix'); garder(); }
     if (d.ok) s.v = { ok: true, note: d.mots.every(m => m[1]) ? e.sens : 'Presque parfait : les mots en rouge sont à soigner.' };
     else msg = s.r.essais >= ESSAIS ? 'Pas encore tout à fait. Tu peux réessayer, ou continuer.' : 'Pas encore. Écoute le modèle, puis réessaie.';
     son(d.ok);
@@ -229,11 +310,12 @@ function dispenser(quoi) {
   dessinerLecon(); instantane();
 }
 const boutonSon = t => parole.voix && dicible(t) ? `<button type="button" class="hp" data-hp="${ech(t)}" aria-label="Écouter ${ech(t)}">${ico('hp')}</button>` : '';
-const boutonsSon = t => `<span class="ecouter"><button type="button" class="btn or" data-hp="${ech(t)}">${ico('hp')}Écouter</button><button type="button" class="btn doux" data-hp="${ech(t)}" data-lent="1">Lentement</button></span>`;
+const boutonsSon = t => `<span class="ecouter"><button type="button" class="btn" data-hp="${ech(t)}">${ico('hp')}Écouter</button><button type="button" class="btn doux" data-hp="${ech(t)}" data-lent="1">Lentement</button></span>`;
 const dispense = q => `<button type="button" class="lien" data-a="sans-${q}">Je ne peux pas ${q === 'parler' ? 'parler' : 'écouter'} maintenant</button>`;
 
 const avecGloses = t => t.split(/(\s+)/).map(m => { const g = GLOSE.get(norm(m)); return g ? `<button type="button" class="glose" data-g="${ech(m.replace(/[.,!?]/g, ''))} : ${ech(g)}">${ech(m)}</button>` : `<span class="ta">${ech(m)}</span>`; }).join('');
-const bulle = (e, humeur) => `<div class="bulle">${guide(humeur, P.cape, P.coiffe)}${e.oral && !S.v ? boutonsSon(e.oral) + '</div>' + dispense('ecouter') : `<p>${e.dtTa ? boutonSon(e.dit) : ''}${e.dtTa && e.k === 'ordre' && !e.oral ? avecGloses(e.dit) : e.dtTa ? `<span class="ta">${ech(e.dit)}</span>` : ech(majuscule(e.dit))}</p></div>`}`;
+const enCombat = () => halte(S?.id)?.type === 'epreuve';
+const bulle = (e, humeur) => `<div class="bulle">${enCombat() ? bete(halte(S.id).c, S.v ? (S.v.ok ? 'touche' : 'attaque') : '') : guide(humeur, P.cape, P.coiffe)}${e.oral && !S.v ? boutonsSon(e.oral) + '</div>' + dispense('ecouter') : `<p>${e.dtTa ? boutonSon(e.dit) : ''}${e.dtTa && e.k === 'ordre' && !e.oral ? avecGloses(e.dit) : e.dtTa ? `<span class="ta">${ech(e.dit)}</span>` : ech(majuscule(e.dit))}</p></div>`}`;
 
 function corps(e) {
   const humeur = S.v ? (S.v.ok ? 'joie' : 'triste') : 'calme', fige = S.v ? 'disabled' : '';
@@ -243,7 +325,7 @@ function corps(e) {
     return `<div class="bulle">${guide(humeur, P.cape, P.coiffe)}<p><span class="ta">${mots}</span><small>${ech(parole.sons(e.dit))}</small><small>${ech(e.sens)}</small></p></div><div class="oral">${boutonsSon(e.dit)}<button type="button" id="micro" class="${etat}" data-a="micro" ${S.v || etat === 'analyse' ? 'disabled' : ''}>${ico('voix')}<b>${etat === 'ecoute' ? 'Je t\'écoute…' : etat === 'analyse' ? 'J\'analyse…' : r.essais ? 'Réessayer' : 'Parler'}</b></button><p class="sens" role="status">${ech(r.msg || (r.essais ? '' : 'Ta voix est analysée par le site, puis oubliée.'))}</p>${S.v ? '' : dispense('parler')}</div>`;
   }
   if (e.k === 'regle') return `<div class="regles">${e.h.map(b => `<p>${b}</p>`).join('')}${tableau(e)}</div>`;
-  if (e.k === 'choix') return bulle(e, humeur) + `<div class="choix">${e.o.map((x, i) => `<button type="button" id="c${i}" data-c="${i}" ${fige} aria-pressed="${S.r.c === i}" class="${S.v ? (i === e.a ? 'bon' : i === S.r.c ? 'faux' : '') : S.r.c === i ? 'pris' : ''}"><kbd>${i + 1}</kbd>${ech(x)}</button>`).join('')}</div>`;
+  if (e.k === 'choix') return bulle(e, humeur) + `<div class="choix">${e.o.map((x, i) => `<button type="button" id="c${i}" data-c="${i}" ${fige || (S.r.ote?.includes(i) ? 'disabled' : '')} aria-pressed="${S.r.c === i}" class="${S.v ? (i === e.a ? 'bon' : i === S.r.c ? 'faux' : '') : S.r.c === i ? 'pris' : S.r.ote?.includes(i) ? 'ote' : ''}"><kbd>${i + 1}</kbd>${ech(x)}</button>`).join('')}</div>${S.flair && !S.v ? '<button type="button" class="lien" data-a="flair">Utiliser ton flair</button>' : ''}`;
   if (e.k === 'paires') {
     const f = S.r.f || [], b = (i, cote) => `<button type="button" id="p${cote}${i}" data-p="${cote}${i}" ${f.includes(i) ? 'disabled' : ''} class="${f.includes(i) ? 'bon' : S.r.non?.includes(cote + i) ? 'faux' : S.r.s === cote + i ? 'pris' : ''}">${ech(e.l[i][cote === 'g' ? 0 : 1])}</button>`;
     return `<div class="paires">${e.g.map((i, n) => b(i, 'g') + b(e.d[n], 'd')).join('')}</div>`;
@@ -259,16 +341,21 @@ function dessinerLecon() {
   z.hidden = false; document.body.classList.add('en-lecon');
   if (S.fin) {
     const f = S.fin;
-    z.innerHTML = `<div></div><div class="lc"><div class="fin">${guide(f.perdu ? 'triste' : 'joie', P.cape, P.coiffe)}${f.perdu
-      ? '<h1>La caravane fait demi-tour</h1><p>Tu n\'as plus de vies. Relis les mots dans le grimoire ou retente ta chance tout de suite.</p>'
-      : `<h1>${f.parfait ? 'Sans une faute !' : 'Halte atteinte'}</h1><div class="gains"><div><b>${f.xp}</b>expérience</div><div><b>${f.pieces}</b>pièces d'or</div>${f.serie ? `<div><b>${f.serie}</b>jour${f.serie > 1 ? 's' : ''} de suite</div>` : ''}</div>`}</div></div>
-      <div class="lf"><div>${f.perdu ? '<button type="button" class="btn doux" data-a="quitter">Retour au chemin</button><button type="button" class="btn" data-a="refaire">Réessayer</button>' : '<p></p><button type="button" class="btn" data-a="quitter" id="valider">Reprendre la route</button>'}</div></div>`;
+    const n = niveau(), combat = f.vaincu ?? (f.perdu && enCombat() ? halte(S.id).c : undefined);
+    z.classList.remove('combat');
+    z.innerHTML = `<div></div><div class="lc"><div class="fin">${combat === undefined ? guide(f.perdu ? 'triste' : 'joie', P.cape, P.coiffe) : bete(combat, f.perdu ? '' : 'vaincu')}${f.perdu
+      ? `<h1>${combat === undefined ? 'La caravane fait demi-tour' : 'Tu bats en retraite'}</h1><p>Tu n'as plus de vies. Relis les mots dans le grimoire ou retente ta chance tout de suite.</p>`
+      : `<h1>${combat !== undefined ? `${ADVERSAIRES[combat][1]}, ${combat % 3 === 1 ? 'vaincue' : 'vaincu'}` : f.parfait ? 'Sans une faute' : 'Étoile allumée'}</h1><div class="gains"><div><b>${f.xp}</b>expérience</div><div><b>${f.pieces}</b>pièces d'or</div>${f.combo > 4 ? `<div><b>${f.combo}</b>coups d'affilée</div>` : ''}${f.serie ? `<div><b>${f.serie}</b>jour${f.serie > 1 ? 's' : ''} de suite</div>` : ''}</div>
+      ${f.niveau ? `<div class="montee"><b>Niveau ${f.niveau}</b><p>${titre(f.niveau)}${points() ? `. Tu as ${points()} point${points() > 1 ? 's' : ''} d'atout à placer.` : ''}</p></div>` : `<div style="width:100%"><div class="jauge" style="margin:0 auto 8px"><i style="width:${n.dans / n.cout * 100}%"></i></div><p class="sens">Niveau ${n.n}, encore ${n.cout - n.dans} points avant le suivant</p></div>`}`}</div></div>
+      <div class="lf"><div>${f.perdu ? '<button type="button" class="btn doux" data-a="quitter">Retour au ciel</button><button type="button" class="btn" data-a="refaire">Réessayer</button>' : `${f.niveau && points() ? '<button type="button" class="btn doux" data-a="atouts">Choisir un atout</button>' : '<p></p>'}<button type="button" class="btn" data-a="quitter" id="valider">Reprendre la route</button>`}</div></div>`;
     z.querySelector('.btn:last-child').focus(); return;
   }
   const e = S.q[0], v = S.v, part = S.n / (S.n + S.q.length) * 100;
-  z.innerHTML = `<div class="lh"><button type="button" data-a="sortir" aria-label="Quitter la leçon">${ico('fermer')}</button><div class="jauge" role="progressbar" aria-label="Avancement" aria-valuenow="${Math.round(part)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(3, part)}%"></i></div>${LIBRES.includes(S.id) ? '' : `<span aria-label="${S.vies} vies restantes">${ico('vie')}${S.vies}</span>`}</div>
-  <div class="lc"><div><h2>${ech(e.titre)}</h2>${corps(e)}</div></div>
-  <div class="lf ${v ? (v.ok ? 'bon' : 'faux') : ''}"><div><p role="status">${v ? (v.ok ? `<strong>Bien vu !</strong>${ech(v.note)}` : `<strong>Pas tout à fait</strong>Réponse : ${ech(v.bonne)}`) : ''}</p>${e.k === 'paires' ? '' : `<button type="button" class="btn ${v && !v.ok ? 'rouge' : ''}" id="valider" data-a="valider" ${v || prete(e) ? '' : 'disabled'}>${v || ['neufs', 'regle', 'parler'].includes(e.k) ? 'Continuer' : 'Vérifier'}</button>`}</div></div>`;
+  const jauge = (nom, genre, l) => `<div class="jauge ${genre}" role="progressbar" aria-label="${nom}" aria-valuenow="${Math.round(l)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${l}%"></i></div>`;
+  z.classList.toggle('combat', enCombat());
+  z.innerHTML = `<div class="lh"><button type="button" data-a="sortir" aria-label="Quitter la leçon">${ico('fermer')}</button>${enCombat() ? `<div class="adversaire">${ADVERSAIRES[halte(S.id).c][1]}${jauge("Santé de l'adversaire", 'sang', 100 - part - (v?.ok ? 100 / (S.n + S.q.length) : 0))}</div>` : jauge('Avancement', '', Math.max(3, part))}${LIBRES.includes(S.id) ? '' : `<span class="sante" aria-label="${S.vies} vies restantes">${ico('vie')}${S.vies}</span>`}</div>
+  <div class="lc"><div><div class="titre"><h2>${ech(e.titre)}</h2>${S.combo > 2 ? `<span class="combo ${v?.ok ? 'neuf' : ''}">${S.combo} d'affilée</span>` : ''}</div>${corps(e)}</div></div>
+  <div class="lf ${v ? (v.ok ? 'bon' : 'faux') : ''}"><div><p role="status">${v ? (v.ok ? `<strong>${enCombat() ? 'Touché !' : 'Bien vu !'}</strong>${ech(v.note)}` : `<strong>Pas tout à fait</strong>Réponse : ${ech(v.bonne)}`) : ''}</p>${e.k === 'paires' ? '' : `<button type="button" class="btn ${v && !v.ok ? 'rouge' : ''}" id="valider" data-a="valider" ${v || prete(e) ? '' : 'disabled'}>${v || ['neufs', 'regle', 'parler'].includes(e.k) ? 'Continuer' : 'Vérifier'}</button>`}</div></div>`;
   if (lu !== e) { lu = e; parole.taire(); if ((e.oral || e.k === 'parler') && !v) parole.lire(e.oral || e.dit); }
   if (v || e.k === 'neufs' || e.k === 'regle') $('valider').focus({ preventScroll: true });
   else if (e.k === 'ecrire') $('ecrit').focus();
@@ -279,7 +366,7 @@ function toucherPaire(p) {
   const e = S.q[0], r = S.r, i = +p.slice(1); r.non = null;
   if (!r.s || r.s[0] === p[0]) r.s = p;
   else if (+r.s.slice(1) === i) { r.f = [...(r.f || []), i]; r.s = null; son(true); if (r.f.length === e.l.length) return avancer(true); }
-  else { r.non = [r.s, p]; r.s = null; S.fautes++; son(false); }
+  else { r.non = [r.s, p]; r.s = null; S.fautes++; S.combo = 0; son(false); }
   dessinerLecon(); instantane();
 }
 $('lecon').addEventListener('click', ev => {
@@ -290,8 +377,10 @@ $('lecon').addEventListener('click', ev => {
   else if (d.a?.startsWith('sans-')) dispenser(d.a.slice(5));
   else if (d.a === 'valider') valider();
   else if (d.a === 'quitter') quitter();
+  else if (d.a === 'atouts') { quitter(); location.hash = 'heros'; }
+  else if (d.a === 'flair') flairer();
   else if (d.a === 'refaire') commencer(S.id);
-  else if (d.a === 'sortir') demander('Quitter la leçon ?', '<p>Les réponses de cette halte seront perdues.</p>', [['Continuer la leçon', ''], ['Quitter', 'doux', quitter]]);
+  else if (d.a === 'sortir') demander('Quitter la leçon ?', '<p>Les réponses de cette leçon seront perdues.</p>', [['Continuer la leçon', ''], ['Quitter', 'doux', quitter]]);
   else if (d.g) $('sens').textContent = d.g;
   else if (S.v) return;
   else if (d.c) { S.r.c = +d.c; dessinerLecon(); instantane(); }
@@ -303,7 +392,7 @@ $('lecon').addEventListener('input', ev => { if (ev.target.id === 'ecrit') { S.r
 addEventListener('keydown', ev => {
   if (!S || S.fin || $('boite').open || ev.ctrlKey || ev.metaKey) return;
   if (ev.key === 'Enter' && (ev.target.id === 'ecrit' || ev.target === document.body)) { ev.preventDefault(); valider(); }
-  else if (S.q[0].k === 'choix' && !S.v && S.q[0].o[+ev.key - 1]) { S.r.c = +ev.key - 1; dessinerLecon(); $('valider').focus(); }
+  else if (S.q[0].k === 'choix' && !S.v && S.q[0].o[+ev.key - 1] && !S.r.ote?.includes(+ev.key - 1)) { S.r.c = +ev.key - 1; dessinerLecon(); $('valider').focus(); }
 });
 
 // ───────── Boîte de dialogue ─────────
@@ -329,32 +418,49 @@ $('sauvegarde').addEventListener('click', () => {
 });
 
 // ───────── Pages ─────────
-const HAUT = 138;
+let ciel = null; // constellation affichée ; null : celle d'un coffre à ouvrir, sinon de la prochaine leçon
+const plaque = () => { const n = niveau(); return `<div class="plaque"><span><small>${compte.nom ? 'Nom' : 'Rang'}</small>${compte.nom ? ech(compte.nom) : titre(n.n)}</span><span><small>Niveau</small>${n.n}<span class="jauge" role="img" aria-label="${n.dans} points sur ${n.cout} avant le niveau suivant"><i style="width:${n.dans / n.cout * 100}%"></i></span></span>${compte.nom ? `<span class="rang-joueur"><small>Rang</small>${titre(n.n)}</span>` : ''}</div>`; };
+const COURTS = { phrases: 'Phrases', voix: 'Voix', epreuve: 'Combat', coffre: 'Coffre' };
+const haltes = c => [...CHEMIN.filter(h => h.c === c), { id: 'coffre' + c, c, type: 'coffre', nom: 'Le coffre' }];
+const gagnee = h => h.type === 'coffre' ? !!P.coffres[h.c] : !!P.fait[h.id];
+const miniature = c => `<svg viewBox="0 0 100 100" aria-hidden="true"><path class="silhouette" d="${CONSTELLATIONS[c][1]}" vector-effect="non-scaling-stroke"/>${CONSTELLATIONS[c][2].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.300" fill="${complete(c) ? '#ffe2a6' : '#dbe9f0'}"/>`).join('')}</svg>`;
+function leCiel() {
+  const ici = suivante(), attend = LECONS.findIndex((_, i) => complete(i) && !P.coffres[i]), c = ciel ?? (attend >= 0 ? attend : ici?.c ?? 0), hs = haltes(c), pts = etoiles(c, hs.length), l = LECONS[c], n = hs.filter(gagnee).length, N = LECONS.length;
+  const fils = hs.slice(1).map((h, i) => `<path class="fil ${gagnee(h) && gagnee(hs[i]) ? 'vif' : ''}" d="M${pts[i]}L${pts[i + 1]}" vector-effect="non-scaling-stroke"/>`).join('');
+  const noeuds = hs.map((h, i) => {
+    const coffre = h.type === 'coffre', fait = gagnee(h), ok = coffre ? complete(c) : ouverte(h), court = h.type === 'mots' ? (h.lots > 1 ? `Mots ${h.i + 1}` : 'Mots') : COURTS[h.type];
+    return `<button type="button" class="noeud ${fait ? 'fait' : ok ? '' : 'ferme'} ${h === ici ? 'ici' : ''}" id="n-${h.id}" data-n="${h.id}" style="left:${pts[i][0]}%;top:${pts[i][1]}%" aria-label="${ech(h.type === 'epreuve' ? `Combat : ${ADVERSAIRES[c][1]}` : h.nom)}${fait ? ', terminé' : ok ? '' : ', fermé'}" ${ok && !(coffre && fait) ? '' : 'aria-disabled="true"'}><b>${ico(fait && !coffre ? 'coche' : ok || coffre ? h.type : 'cadenas')}</b>${court}</button>`;
+  }).join('');
+  return `${nebuleuse(c)}${plaque()}<div class="voute"><button type="button" class="voisine" data-ciel="${(c + N - 1) % N}" aria-label="Constellation précédente">${miniature((c + N - 1) % N)}</button>
+    <div class="figure"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="silhouette" d="${CONSTELLATIONS[c][1]}" vector-effect="non-scaling-stroke"/>${fils}<path class="astre" d="${CONSTELLATIONS[c][2].filter(p => !pts.includes(p)).map(p => `M${p}h0`).join('')}" vector-effect="non-scaling-stroke"/></svg>${noeuds}</div>
+    <button type="button" class="voisine" data-ciel="${(c + 1) % N}" aria-label="Constellation suivante">${miniature((c + 1) % N)}</button></div>
+    <div class="legende"><h2 class="num">${ech(l.t)} <b>${n}/${hs.length}</b></h2><p>${CONSTELLATIONS[c][0]}. ${l.but}</p><a class="lien" href="#regle-${c + 1}">Lire les règles</a></div>
+    <div class="rangee">${LECONS.map((_, i) => { const h = haltes(i); return `<button type="button" data-ciel="${i}" id="ciel-${i}" aria-pressed="${i === c}" aria-label="${ech(CONSTELLATIONS[i][0])}, ${ech(LECONS[i].t)}">${CONSTELLATIONS[i][0]}<span class="mini"><i style="width:${h.filter(gagnee).length / h.length * 100}%"></i></span></button>`; }).join('')}</div>`;
+}
+/** Centre la constellation choisie dans la rangée du bas, sans bouger la page. */
+function centrerRangee() { const b = document.querySelector('.rangee [aria-pressed=true]'), z = b?.parentElement; if (z) z.scrollLeft = b.offsetLeft - z.offsetLeft - (z.clientWidth - b.clientWidth) / 2; }
+function choisirCiel(c, focus) { const z = document.querySelector('.rangee')?.scrollLeft; ciel = c; $('ciel').innerHTML = leCiel(); document.querySelector('.rangee').scrollLeft = z; centrerRangee(); (typeof focus === 'string' ? $(focus) : document.querySelectorAll('.voisine')[focus])?.focus({ preventScroll: true }); }
 function pageChemin() {
   const ici = suivante(), faits = CHEMIN.filter(h => P.fait[h.id]).length, xpJour = P.jours[jour()] || 0;
-  const etapes = LECONS.map((l, c) => {
-    const hs = [...CHEMIN.filter(h => h.c === c), { id: 'coffre' + c, c, type: 'coffre', nom: 'Le coffre' }];
-    const x = i => 215 + Math.round(Math.sin((i + c * 1.4) * 1.15) * 105), y = i => 92 + i * HAUT, h = hs.length * HAUT + 50;
-    const trace = hs.map((_, i) => i ? `C${x(i - 1)} ${y(i - 1) + 60} ${x(i)} ${y(i) - 60} ${x(i)} ${y(i)}` : `M${x(0)} ${y(0)}`).join('');
-    const noeuds = hs.map((n, i) => {
-      const coffre = n.type === 'coffre', pris = P.coffres[c], ok = coffre ? P.fait[c + 'e'] : ouverte(n), fait = coffre ? pris : P.fait[n.id];
-      const etat = fait ? 'fait' : ok ? '' : 'ferme', nom = coffre ? (pris ? 'Coffre ouvert' : 'Le coffre') : n.nom;
-      return `<button type="button" class="noeud ${etat} ${n === ici ? 'ici' : ''}" id="n-${n.id}" data-n="${n.id}" style="left:${x(i) / 4.3}%;top:${y(i) - 34}px" ${ok && !(coffre && pris) ? '' : 'aria-disabled="true"'}>${n === ici ? `<em>${faits ? 'Continuer' : 'Commencer'}</em>` : ''}<b>${ico(fait && !coffre ? 'coche' : ok || coffre ? n.type : 'cadenas')}</b><span>${nom}</span></button>`;
-    }).join('');
-    const p = 1 + c % 2, gauche = x(p) > 215;
-    return `<section class="etape" id="etape-${c + 1}"><div class="banniere"><div><h2>${l.t}</h2><p>${l.but}</p></div><a href="#regle-${c + 1}">Règles</a></div>
-      <div class="piste" style="height:${h}px"><svg class="trace" viewBox="0 0 430 ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${trace}"/></svg><div style="position:absolute;top:${y(p) - 50}px;${gauche ? 'left:0' : 'right:112px'}">${paysage(c)}</div>${noeuds}</div></section>`;
-  }).join('');
   const sem = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i - 6); return `<span class="${P.jours[jour(i - 6)] ? 'fait' : ''}">${ico('feu')}${'DLMMJVS'[d.getDay()]}</span>`; }).join('');
-  return `<div class="hero">${decor()}<div><div class="mot"><h1>Apprends à parler comme un Khajiit</h1><p>${faits ? `${faits} halte${faits > 1 ? 's' : ''} franchie${faits > 1 ? 's' : ''} sur ${CHEMIN.length}. La caravane t'attend.` : 'Suis la caravane de halte en halte et apprends le ta\'agra, quelques minutes par jour.'}</p>
-    <button type="button" class="btn or" data-n="${ici ? ici.id : 'revision'}" id="reprendre">${!ici ? 'Réviser' : faits ? 'Reprendre la route' : 'Prendre la route'}</button></div>${guide('joie', P.cape, P.coiffe)}</div></div>
-  <div class="corps"><div>${etapes}</div><aside class="cote"><div class="carte"><h3>Objectif du jour</h3><div class="jauge"><i style="width:${Math.min(100, xpJour / P.but * 100)}%"></i></div><p>${Math.min(xpJour, P.but)} sur ${P.but} points d'expérience${xpJour >= P.but ? ', objectif atteint' : ''}</p>
-    <label for="but">Mon rythme <select id="but">${[[15, 'Tranquille'], [30, 'Régulier'], [60, 'Intense']].map(([n, t]) => `<option value="${n}" ${P.but === n ? 'selected' : ''}>${t}, ${n}</option>`).join('')}</select></label></div>
-    <div class="carte"><h3>${serie()} jour${serie() > 1 ? 's' : ''} de suite</h3><div class="jours">${sem}</div><label for="son">Sons <select id="son"><option value="1" ${P.son ? 'selected' : ''}>Activés</option><option value="" ${P.son ? '' : 'selected'}>Coupés</option></select></label>${parole.micro ? `<label for="micro-regl">Micro <select id="micro-regl"><option value="1" ${P.micro ? 'selected' : ''}>Activé</option><option value="" ${P.micro ? '' : 'selected'}>Coupé</option></select></label>` : ''}</div>${parole.studio ? `<div class="carte"><h3>La voix du site</h3><p>${TEXTES.mots.filter(x => enregistre(x[0])).length} mots sur ${TEXTES.mots.length} enregistrés avec ta voix.</p><p style="margin-top:14px"><a class="btn or" href="#studio">Ouvrir le studio</a></p></div>` : ''}${compte.serveur && !compte.nom ? '<div class="carte"><h3>Garde ta progression</h3><p>Un compte l\'enregistre et te suit sur chaque appareil.</p><p style="margin-top:14px"><a class="btn" href="#compte">Créer un compte</a></p></div>' : ''}</aside></div>`;
+  return `<div class="hero">${decor()}<div><div class="mot"><h1>Apprends à parler comme un Khajiit</h1><p>${faits ? `${faits} étoile${faits > 1 ? 's' : ''} allumée${faits > 1 ? 's' : ''} sur ${CHEMIN.length}. La caravane t'attend près du feu.` : 'Allume les étoiles des douze constellations et apprends le ta\'agra, quelques minutes par jour.'}</p>
+    <button type="button" class="btn" data-n="${ici ? ici.id : 'revision'}" id="reprendre">${!ici ? 'Réviser' : faits ? 'Reprendre la route' : 'Prendre la route'}</button></div>${guide('calme', P.cape, P.coiffe)}</div></div>
+  <section class="ciel" id="ciel" aria-label="Constellations">${leCiel()}</section>
+  <div class="panneaux"><div class="carte"><h3>Quêtes du jour</h3>${quetesDuJour().map(q => `<div class="quete ${q.fait >= q.but ? 'fait' : ''}"><i></i><span>${q.texte}</span><b>${q.fait >= q.but ? 'Accomplie' : `${q.fait}/${q.but}`}</b></div>`).join('')}<p class="sens">${PRIME} pièces d'or par quête. Elles changent chaque nuit.</p></div>
+    <div class="carte"><h3>Objectif du jour</h3><div class="jauge or"><i style="width:${Math.min(100, xpJour / P.but * 100)}%"></i></div><p>${Math.min(xpJour, P.but)} sur ${P.but} points d'expérience${xpJour >= P.but ? ', objectif atteint' : ''}</p>
+    <label for="but">Mon rythme <select id="but">${[[15, 'Tranquille'], [30, 'Régulier'], [60, 'Intense']].map(([n, t]) => `<option value="${n}" ${P.but === n ? 'selected' : ''}>${t}, ${n}</option>`).join('')}</select></label><label for="son">Sons <select id="son"><option value="1" ${P.son ? 'selected' : ''}>Activés</option><option value="" ${P.son ? '' : 'selected'}>Coupés</option></select></label>${parole.micro ? `<label for="micro-regl">Micro <select id="micro-regl"><option value="1" ${P.micro ? 'selected' : ''}>Activé</option><option value="" ${P.micro ? '' : 'selected'}>Coupé</option></select></label>` : ''}</div>
+    <div class="carte"><h3>${serie()} jour${serie() > 1 ? 's' : ''} de suite</h3><div class="jours">${sem}</div></div>${parole.studio ? `<div class="carte"><h3>La voix du site</h3><p>${TEXTES.mots.filter(x => enregistre(x[0])).length} mots sur ${TEXTES.mots.length} enregistrés.</p><p style="margin-top:14px"><a class="btn doux" href="#studio">Ouvrir le studio</a></p></div>` : ''}${compte.serveur && !compte.nom ? '<div class="carte"><h3>Garde ta progression</h3><p>Un compte l\'enregistre et te suit sur chaque appareil.</p><p style="margin-top:14px"><a class="btn doux" href="#compte">Créer un compte</a></p></div>' : ''}</div>`;
+}
+function pageHeros() {
+  const libres = points(), gagnes = SUCCES.filter(x => P.succes[x[0]]).length, branches = [...new Set(ATOUTS.map(a => a[1]))];
+  const bouton = ([id, , nom, effet], i, l) => { const pret = !atout(id) && (!i || atout(l[0][0])); return `${i ? `<span class="lienatout ${atout(id) ? 'vif' : ''}"></span>` : ''}<button type="button" class="atout ${atout(id) ? 'acquis' : pret && libres ? 'libre' : ''}" id="at-${id}" data-atout="${id}" ${pret && libres ? '' : 'aria-disabled="true"'}><b></b><strong>${nom}</strong><span>${effet}${atout(id) ? '<br><span class="ta">Acquis</span>' : ''}</span></button>`; };
+  return `<div class="page">${plaque()}<h1 style="margin-top:34px">Atouts</h1><p>Chaque niveau donne un point à placer. ${libres ? `Tu en as ${libres} : touche une étoile bleue.` : P.atouts.length === ATOUTS.length ? 'Tu les as tous.' : `Le prochain est à ${niveau().cout - niveau().dans} points d'expérience.`}</p>
+    <div class="atouts">${nebuleuse(1)}${branches.map(b => `<div class="branche"><h3>${b}</h3>${ATOUTS.filter(a => a[1] === b).map(bouton).join('')}</div>`).join('')}</div>
+    <h2>Hauts faits ${gagnes}/${SUCCES.length}</h2><div class="faits">${SUCCES.map(([id, nom, comment]) => `<div class="${P.succes[id] ? 'acquis' : ''}">${ico('etoile')}<strong>${nom}</strong><small>${comment}</small></div>`).join('')}</div></div>`;
 }
 function pageRevision() {
   const durs = DICO.filter(v => P.rates[v[0]] > 0).sort((a, b) => P.rates[b[0]] - P.rates[a[0]]).slice(0, 18);
-  return `<div class="page"><div class="tete">${guide('calme', P.cape, P.coiffe)}<div><h1>Révision au coin du feu</h1><p>Une série courte, sans vies à perdre, qui ramène d'abord les mots que tu as ratés.</p></div></div><button type="button" class="btn" data-n="revision" id="reviser">Lancer une révision</button>${parole.voix ? ' <button type="button" class="btn or" data-n="voix" id="oral">Travailler ma prononciation</button>' : ''}${parole.studio ? ' <a class="btn doux" href="#studio">Enregistrer ma voix</a>' : ''}
+  return `<div class="page"><div class="tete">${guide('calme', P.cape, P.coiffe)}<div><h1>Révision au coin du feu</h1><p>Une leçon courte, sans vies à perdre, qui ramène d'abord les mots que tu as ratés.</p></div></div><button type="button" class="btn" data-n="revision" id="reviser">Lancer une révision</button>${parole.voix ? ' <button type="button" class="btn doux" data-n="voix" id="oral">Travailler ma prononciation</button>' : ''}${parole.studio ? ' <a class="btn doux" href="#studio">Enregistrer ma voix</a>' : ''}
   <h2 style="margin-top:36px">Mots à retravailler</h2>${durs.length ? liste(durs) : '<p>Aucun pour l\'instant. Les mots que tu rates en leçon apparaîtront ici, et disparaîtront quand tu les sauras.</p>'}</div>`;
 }
 const liste = l => `<div class="mots">${l.map(([t, f]) => `<div><span class="ta">${boutonSon(t)}${ech(t)}</span><span>${ech(f)}</span></div>`).join('')}</div>`;
@@ -392,9 +498,9 @@ function pageCompte() {
     return tete(compte.etat === 'expire' ? 'Reconnecte-toi' : 'Ton carnet de voyage', 'Avec un compte, ta progression est enregistrée toute seule et te suit sur chaque appareil.') + `<div class="carte compte"><div class="volets">${[['inscription', 'Créer un compte'], ['connexion', 'Se connecter']].map(([k, t]) => `<button type="button" data-volet="${k}" id="v-${k}" aria-pressed="${v === k}">${t}</button>`).join('')}</div>${v === 'secours' ? '<h3>Mot de passe oublié</h3>' : ''}${FORMULAIRES[v]()}</div></div>`;
   }
   const faits = CHEMIN.filter(h => P.fait[h.id]).length;
-  return tete(ech(compte.nom), '<span class="etat-compte"></span>') + `<div class="gains"><div><b>${faits}</b>halte${faits > 1 ? 's' : ''} sur ${CHEMIN.length}</div><div><b>${P.xp}</b>expérience</div><div><b>${P.pieces}</b>pièces d'or</div></div>
+  return tete(ech(compte.nom), '<span class="etat-compte"></span>') + `<div class="gains"><div><b>${faits}</b>étoile${faits > 1 ? 's' : ''} sur ${CHEMIN.length}</div><div><b>${niveau().n}</b>niveau</div><div><b>${P.xp}</b>expérience</div><div><b>${P.pieces}</b>pièces d'or</div></div>
     <p style="margin:24px 0"><button type="button" class="btn doux" id="deconnexion">Se déconnecter</button></p><p class="alerte" id="alerte-compte" role="alert"></p>
-    ${compte.admin ? `<details open><summary>Administration</summary><div><p>Les administrateurs enregistrent la voix du site et peuvent en nommer d'autres.</p>${parole.studio ? '<p><a class="btn or" href="#studio">Ouvrir le studio</a></p>' : ''}<div id="admins">${listeAdmins()}</div>${formulaire('nommer', saisie('nouvel-admin', 'Nommer un administrateur', 'text', 'off', 'Le nom exact de son compte'), 'Nommer')}</div></details>` : ''}
+    ${compte.admin ? `<details open><summary>Administration</summary><div><p>Les administrateurs enregistrent la voix du site et peuvent en nommer d'autres.</p>${parole.studio ? '<p><a class="btn" href="#studio">Ouvrir le studio</a></p>' : ''}<div id="admins">${listeAdmins()}</div>${formulaire('nommer', saisie('nouvel-admin', 'Nommer un administrateur', 'text', 'off', 'Le nom exact de son compte'), 'Nommer')}</div></details>` : ''}
     <details><summary>Changer mon mot de passe</summary><div>${formulaire('motdepasse', `<input type="text" name="username" autocomplete="username" value="${ech(compte.nom)}" hidden>` + saisie('mdp', 'Mot de passe actuel', 'password', 'current-password') + saisie('nouveau', 'Nouveau mot de passe', 'password', 'new-password', 'Tes autres appareils seront déconnectés'), 'Changer')}</div></details>
     <details><summary>Supprimer mon compte</summary><div><p>Ton compte et toute sa progression seront effacés définitivement.</p>${formulaire('suppression', saisie('mdp-sup', 'Mot de passe', 'password', 'current-password'), 'Supprimer mon compte', 'rouge')}</div></details></div>`;
 }
@@ -414,7 +520,7 @@ const auChemin = () => { if (location.hash === '#chemin') afficher(); else locat
 function reprendreInvite() {
   const invite = lireInvite(), n = Object.keys(invite.fait).length;
   auChemin();
-  if (n) demander('Progression trouvée ici', `<p>${n} halte${n > 1 ? 's ont été franchies' : ' a été franchie'} sans compte sur cet appareil. L'ajouter au compte ${ech(compte.nom)} ?</p>`, [
+  if (n) demander('Progression trouvée ici', `<p>${n} étoile${n > 1 ? 's ont été allumées' : ' a été allumée'} sans compte sur cet appareil. L'ajouter au compte ${ech(compte.nom)} ?</p>`, [
     ['Ajouter', '', () => { P = fusion(P, invite); try { localStorage.removeItem(CLE); } catch (e) { /* tant pis */ } garder(); afficher(); }], ['Non', 'doux']]);
 }
 const ACTIONS = {
@@ -454,7 +560,7 @@ function pageStudio() {
   <div class="carte prise"><p class="mot-prise"><span class="ta">${ech(ta)}</span><small>${ech(fr)}</small></p>
     <button type="button" id="micro" class="${ST.etat}" data-st="prise" ${ST.etat === 'garde' ? 'disabled' : ''}>${ico('voix')}<b>${ST.etat === 'ecoute' ? 'Parle…' : ST.etat === 'garde' ? 'Un instant…' : fait ? 'Refaire' : 'Enregistrer'}</b></button>
     <p class="sens" role="status">${ech(ST.msg || (fait ? 'Enregistré avec ta voix.' : ST.type === 'phrases' && parole.mienne(ta) ? 'Pour l\'instant, tes mots sont mis bout à bout.' : 'Voix de synthèse pour l\'instant.'))}</p>
-    <div class="rang"><button type="button" class="btn doux" id="st-avant" data-st="avant" ${occupe}>Précédent</button><button type="button" class="btn or" id="st-lire" data-hp="${ech(ta)}" ${occupe}>${ico('hp')}Écouter</button>${fait ? `<button type="button" class="btn doux" id="st-effacer" data-st="effacer" ${occupe}>Effacer</button>` : ''}<button type="button" class="btn" id="st-apres" data-st="apres" ${occupe}>Suivant</button></div>
+    <div class="rang"><button type="button" class="btn doux" id="st-avant" data-st="avant" ${occupe}>Précédent</button><button type="button" class="btn" id="st-lire" data-hp="${ech(ta)}" ${occupe}>${ico('hp')}Écouter</button>${fait ? `<button type="button" class="btn doux" id="st-effacer" data-st="effacer" ${occupe}>Effacer</button>` : ''}<button type="button" class="btn" id="st-apres" data-st="apres" ${occupe}>Suivant</button></div>
     <label class="enchainer"><input type="checkbox" id="st-suite" ${ST.suite ? 'checked' : ''}> Enchaîner : réécoute, puis passe seul au mot suivant</label></div>
   <div class="prises">${l.map(([t, f], i) => `<button type="button" data-st="aller" data-v="${i}" id="st-l${i}" ${i === ST.i ? 'aria-current="true"' : ''} ${occupe}><span class="${enregistre(t) ? 'fait' : ''}">${enregistre(t) ? ico('coche') : ''}</span><span class="ta">${ech(t)}</span><span>${ech(f)}</span></button>`).join('')}</div></div>`;
 }
@@ -501,18 +607,27 @@ function actionStudio(quoi, v) {
 }
 
 function afficher() {
-  const h = location.hash.slice(1), regle = h.match(/^regle-(\d+)$/), page = regle ? 'grimoire' : ['revision', 'grimoire', 'boutique', 'compte', 'studio'].includes(h) ? h : 'chemin';
-  $('compteurs').innerHTML = `<span title="Jours de suite">${ico('feu')}${serie()}</span><span title="Pièces d'or">${ico('piece')}${P.pieces}</span>`;
+  const h = location.hash.slice(1), regle = h.match(/^regle-(\d+)$/), page = regle ? 'grimoire' : ['revision', 'grimoire', 'boutique', 'heros', 'compte', 'studio'].includes(h) ? h : 'chemin';
+  $('compteurs').innerHTML = `<span class="niv"><small>Niveau</small>${niveau().n}</span><span title="Jours de suite">${ico('feu')}${serie()}</span><span title="Pièces d'or">${ico('piece')}${P.pieces}</span>`;
   document.querySelectorAll('#menu a').forEach(a => a.hash === '#' + page ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  $('vue').innerHTML = { chemin: pageChemin, revision: pageRevision, grimoire: () => pageGrimoire(regle ? +regle[1] : 0), boutique: pageBoutique, compte: pageCompte, studio: pageStudio }[page]();
+  $('vue').innerHTML = { chemin: pageChemin, revision: pageRevision, grimoire: () => pageGrimoire(regle ? +regle[1] : 0), boutique: pageBoutique, heros: pageHeros, compte: pageCompte, studio: pageStudio }[page]();
   page === 'compte' ? $('lien-compte').setAttribute('aria-current', 'page') : $('lien-compte').removeAttribute('aria-current');
   majCompte();
+  if (page === 'chemin') centrerRangee();
   if (page === 'compte' && compte.admin) compte.admins().then(majAdmins, () => {});
   if (regle) $(h)?.scrollIntoView();
 }
 $('vue').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
   const { n, achat } = b.dataset;
+  if (b.dataset.ciel) return choisirCiel(+b.dataset.ciel, b.id || [...document.querySelectorAll('.voisine')].indexOf(b));
+  if (b.dataset.atout) {
+    const [id, branche, nom, effet] = ATOUTS.find(a => a[0] === b.dataset.atout), base = ATOUTS.find(a => a[1] === branche);
+    if (atout(id)) return;
+    if (base[0] !== id && !atout(base[0])) return demander(nom, `<p>${effet}.</p><p>Débloque d'abord « ${base[2]} ».</p>`, [['Compris', '']]);
+    if (!points()) return demander(nom, `<p>${effet}.</p><p>Il te faut un point d'atout : gagne un niveau.</p>`, [['Compris', '']]);
+    return demander(nom, `<p>${effet}.</p><p>Ce choix est définitif. Il te reste ${points()} point${points() > 1 ? 's' : ''}.</p>`, [['Débloquer', '', () => { P.atouts = [...P.atouts, id]; garder(); son(true, [392, 587, 784]); afficher(); $('at-' + id).focus({ preventScroll: true }); }], ['Plus tard', 'doux']]);
+  }
   if (b.dataset.hp) return parole.lire(b.dataset.hp);
   if (b.dataset.st) return actionStudio(b.dataset.st, b.dataset.v);
   if (b.dataset.volet) { volet = b.dataset.volet; afficher(); $('nom').focus(); return; }
@@ -521,16 +636,17 @@ $('vue').addEventListener('click', ev => {
   if (n?.startsWith('coffre')) {
     const c = n.slice(6);
     if (P.coffres[c]) return;
-    if (!P.fait[c + 'e']) return demander('Coffre scellé', '<p>Réussis l\'épreuve de cette étape pour l\'ouvrir.</p>', [['Compris', '']]);
-    P.coffres[c] = 1; P.pieces += 25; garder(); son(true); afficher();
-    demander('25 pièces d\'or', '<p>Le coffre était bien rempli. Dépense-les chez le marchand.</p>', [['Prendre', 'or']]);
+    if (!P.fait[c + 'e']) return demander('Coffre scellé', '<p>Remporte le combat de cette constellation pour l\'ouvrir.</p>', [['Compris', '']]);
+    const or = atout('tresor') ? 40 : 25;
+    P.coffres[c] = 1; P.pieces += or; ciel = +c; garder(); son(true); afficher();
+    demander(`${or} pièces d'or`, '<p>Le coffre était bien rempli. Dépense-les chez le marchand.</p>', [['Prendre', '']]);
   } else if (LIBRES.includes(n)) commencer(n);
-  else if (n) ouverte(halte(n)) ? commencer(n) : demander('Halte fermée', '<p>Termine d\'abord la halte précédente. Tu connais déjà cette étape ? Réussis son épreuve : elle est ouverte et valide tout le reste.</p>', [['Compris', ''], ['Passer l\'épreuve', 'doux', () => commencer(halte(n).c + 'e')]]);
+  else if (n) ouverte(halte(n)) ? commencer(n) : demander('Étoile éteinte', '<p>Allume d\'abord l\'étoile précédente. Tu connais déjà cette étape ? Remporte son combat : il est ouvert et valide tout le reste.</p>', [['Compris', ''], ['Combattre', 'doux', () => commencer(halte(n).c + 'e')]]);
   else if (achat) {
     const [id, , prix, type] = ETAL.find(x => x[0] === achat);
     if (!P.achats.includes(id)) { if (P.pieces < prix) return; P.pieces -= prix; P.achats = [...P.achats, id]; P[type] = id; }
     else P[type] = P[type] === id && type === 'coiffe' ? '' : id;
-    garder(); afficher(); $('a-' + id).focus({ preventScroll: true });
+    bilan(); garder(); afficher(); $('a-' + id).focus({ preventScroll: true });
   }
 });
 $('vue').addEventListener('change', ev => {
