@@ -20,6 +20,9 @@ const TAILLE_PROGRESSION: usize = 200_000;
 /// Après ce nombre d'échecs sur un nom, il faut attendre.
 const ESSAIS: u32 = 8;
 const ATTENTE: i64 = 60;
+const POINTS_JOUR: f64 = 1000.0;
+/// Lignes montrées au classement.
+const PODIUM: usize = 20;
 
 pub struct Comptes {
     db: Mutex<Connection>,
@@ -53,6 +56,29 @@ fn panne(e: impl std::fmt::Display) -> Reponse {
 fn maintenant() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
+/// Numéro du jour depuis 1970, à l'heure d'hiver de Paris : celle de la plupart des joueurs.
+fn jour_local(t: i64) -> i64 {
+    (t + 3600).div_euclid(86_400)
+}
+/// Lundi de la semaine de ce jour (le 1er janvier 1970 était un jeudi).
+fn lundi(jour: i64) -> i64 {
+    jour - (jour + 3).rem_euclid(7)
+}
+/// « 2026-12-19 », la forme des jours dans la progression.
+fn date(jour: i64) -> String {
+    let z = jour + 719_468;
+    let (ere, n) = (z.div_euclid(146_097), z.rem_euclid(146_097));
+    let an = (n - n / 1460 + n / 36_524 - n / 146_096) / 365;
+    let j = n - (365 * an + an / 4 - an / 100);
+    let m = (5 * j + 2) / 153;
+    let mois = if m < 10 { m + 3 } else { m - 9 };
+    format!("{:04}-{:02}-{:02}", an + ere * 400 + i64::from(mois <= 2), mois, j - (153 * m + 2) / 5 + 1)
+}
+/// Points d'une semaine. La progression vient du navigateur : chaque jour est plafonné.
+fn points(p: &Value, lundi: i64) -> i64 {
+    (0..7).map(|i| p["jours"][date(lundi + i)].as_f64().map_or(0, |x| x.clamp(0.0, POINTS_JOUR) as i64)).sum()
+}
+
 fn hexa(octets: &[u8]) -> String {
     octets.iter().map(|o| format!("{o:02x}")).collect()
 }
@@ -235,6 +261,7 @@ impl Comptes {
             ("POST", "/api/secours") => self.secours(corps),
             ("PUT", "/api/progression") => self.progression(jeton, corps),
             ("PUT", "/api/mot-de-passe") => self.mot_de_passe(jeton, corps),
+            ("GET", "/api/classement") => self.classement(jeton, maintenant()),
             ("GET", "/api/admins") => self.admins(jeton),
             ("PUT", "/api/admins") => self.changer_admin(jeton, corps),
             ("DELETE", "/api/compte") => self.supprimer(jeton, corps),
@@ -338,6 +365,53 @@ impl Comptes {
         }
         // Un autre appareil a enregistré entre-temps : le site fusionne et renvoie.
         Err(Reponse { code: 409, corps: self.par_session(jeton)?.etat(), jeton: None })
+    }
+
+    /// Points gagnés depuis lundi. Public : seuls le nom, les points et l'apparence sortent d'ici,
+    /// et rien pour un joueur qui a choisi la discrétion.
+    fn classement(&self, jeton: Option<&str>, t: i64) -> Resultat {
+        let moi = self.par_session(jeton).ok().map(|j| j.id);
+        let debut = lundi(jour_local(t));
+        let (mut lignes, mut gagnant) = (Vec::new(), None::<(i64, String)>);
+        {
+            let db = self.db();
+            let mut q = db.prepare("SELECT id, nom, progression FROM joueurs ORDER BY cle").map_err(panne)?;
+            let mut l = q.query([]).map_err(panne)?;
+            while let Some(x) = l.next().map_err(panne)? {
+                let (id, nom, p): (i64, String, String) = (x.get(0).map_err(panne)?, x.get(1).map_err(panne)?, x.get(2).map_err(panne)?);
+                let Ok(p) = serde_json::from_str::<Value>(&p) else { continue };
+                if p["discret"] == true {
+                    continue;
+                }
+                let avant = points(&p, debut - 7);
+                if avant > 0 && gagnant.as_ref().map_or(true, |g| avant > g.0) {
+                    gagnant = Some((avant, nom.clone()));
+                }
+                let n = points(&p, debut);
+                if n > 0 {
+                    let allure: serde_json::Map<String, Value> = ["genre", "pelage", "yeux", "coupe", "cape", "coiffe"]
+                        .iter()
+                        .filter_map(|c| p[*c].as_str().filter(|v| v.len() <= 16).map(|v| (c.to_string(), json!(v))))
+                        .collect();
+                    lignes.push((n, id, json!({ "nom": nom, "points": n, "xp": p["xp"].as_f64().unwrap_or(0.0), "allure": allure })));
+                }
+            }
+        }
+        lignes.sort_by_key(|l| std::cmp::Reverse(l.0)); // tri stable : à égalité, l'ordre des noms
+        let nombre = lignes.len();
+        let (mut tete, mut place) = (Vec::new(), Value::Null);
+        for (i, (_, id, mut l)) in lignes.into_iter().enumerate() {
+            l["rang"] = json!(i + 1);
+            if Some(id) == moi {
+                l["moi"] = json!(true);
+                place = l.clone();
+            }
+            if i < PODIUM {
+                tete.push(l);
+            }
+        }
+        Ok(ok(json!({ "joueurs": tete, "moi": place, "nombre": nombre, "gagnant": gagnant.map(|g| json!({ "nom": g.1, "points": g.0 })),
+            "reste": (debut + 7) * 86_400 - 3600 - t })))
     }
 
     fn mot_de_passe(&self, jeton: Option<&str>, corps: &Value) -> Resultat {
@@ -475,6 +549,35 @@ mod tests {
         assert_eq!(sec(&code).code, 403, "un code ne sert qu'une fois");
         assert!(nom(&j1).is_null());
         assert_eq!(connecter(&c, "Zaynabi", "lunes-jumelles").code, 200);
+    }
+
+    #[test]
+    fn dates() {
+        assert_eq!((date(0), date(20_806), date(19_782)), ("1970-01-01".into(), "2026-12-19".into(), "2024-02-29".into()));
+        assert_eq!((date(lundi(20_806)), date(lundi(20_808)), date(lundi(20_801))), ("2026-12-14".into(), "2026-12-21".into(), "2026-12-14".into()));
+        // Dimanche 23 h 30 à Paris : encore la même semaine ; une heure plus tard, la suivante.
+        let dimanche = 20_807 * 86_400 + 22 * 3600 + 1800;
+        assert_eq!((date(lundi(jour_local(dimanche))), date(lundi(jour_local(dimanche + 3600)))), ("2026-12-14".into(), "2026-12-21".into()));
+    }
+
+    #[test]
+    fn classement_de_la_semaine() {
+        let c = neuf();
+        let t = 20_806 * 86_400; // samedi 19 décembre 2026
+        let jouer = |nom: &str, p: Value| c.traiter("POST", "/api/inscription", None, &json!({ "nom": nom, "mdp": "sucre-de-lune", "progression": p })).jeton.unwrap();
+        let a = jouer("Ahkari", json!({ "xp": 300, "jours": { "2026-12-14": 40, "2026-12-19": 10, "2026-12-13": 500 }, "pelage": "roux", "cape": 3, "yeux": "x".repeat(40), "rates": { "secret": 1 } }));
+        jouer("Shavari", json!({ "jours": { "2026-12-18": 60, "2026-12-21": 900 } }));
+        jouer("Tricheur", json!({ "jours": { "2026-12-15": 1e30, "2026-12-16": -50, "2026-12-17": "beaucoup" } }));
+        jouer("Discret", json!({ "jours": { "2026-12-15": 999 }, "discret": true }));
+        jouer("Absent", json!({}));
+        let r = c.classement(Some(&a), t).unwrap().corps;
+        let noms: Vec<_> = r["joueurs"].as_array().unwrap().iter().map(|j| (j["rang"].as_i64().unwrap(), j["nom"].as_str().unwrap(), j["points"].as_i64().unwrap())).collect();
+        assert_eq!(noms, [(1, "Tricheur", 1000), (2, "Shavari", 60), (3, "Ahkari", 50)]);
+        assert_eq!((r["moi"]["rang"].as_i64(), r["nombre"].as_i64(), r["gagnant"]["nom"].as_str()), (Some(3), Some(3), Some("Ahkari")));
+        assert_eq!(r["moi"]["allure"], json!({ "pelage": "roux" }));
+        assert_eq!(r["reste"], 2 * 86_400 - 3600);
+        let visiteur = c.classement(None, t).unwrap().corps;
+        assert!(visiteur["moi"].is_null() && !visiteur.to_string().contains("secret") && !visiteur.to_string().contains("Discret"));
     }
 
     #[test]

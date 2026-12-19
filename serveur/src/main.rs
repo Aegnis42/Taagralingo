@@ -34,12 +34,13 @@ const CORPS_SON: u64 = 700 * 1024;
 /// Fréquence des prises du studio.
 const HZ_STUDIO: u32 = 24000;
 
-const FICHIERS: [(&str, &str, &str); 8] = [
+const FICHIERS: [(&str, &str, &str); 9] = [
     ("/", "text/html", include_str!("../../site/index.html")),
     ("/index.html", "text/html", include_str!("../../site/index.html")),
     ("/style.css", "text/css", include_str!("../../site/style.css")),
     ("/lecons.js", "text/javascript", include_str!("../../site/lecons.js")),
     ("/dessins.js", "text/javascript", include_str!("../../site/dessins.js")),
+    ("/khajiit.js", "text/javascript", include_str!("../../site/khajiit.js")),
     ("/comptes.js", "text/javascript", include_str!("../../site/comptes.js")),
     ("/parole.js", "text/javascript", include_str!("../../site/parole.js")),
     ("/app.js", "text/javascript", include_str!("../../site/app.js")),
@@ -62,6 +63,7 @@ impl Reglages {
             "/api/inscription" => ("inscription", 6, 3600),
             "/api/connexion" | "/api/secours" | "/api/mot-de-passe" | "/api/compte" => ("acces", 30, 600),
             "/api/ecoute" => ("ecoute", 30, 60),
+            "/api/classement" => ("classement", 60, 60),
             "/api/parole/preparer" => ("preparer", 20, 60),
             _ => ("reste", 400, 60),
         };

@@ -15,6 +15,7 @@ function nettoyer(d) {
   d = o(d);
   const achats = ['grenat', ...(Array.isArray(d.achats) ? d.achats : []).filter(x => ETAL.some(e => e[0] === x))];
   return { fait: nombres(d.fait), coffres: nombres(d.coffres), jours: nombres(d.jours), rates: nombres(d.rates), pieces: n(d.pieces), xp: n(d.xp), but: [15, 30, 60].includes(d.but) ? d.but : 30,
+    discret: d.discret === true, genre: Object.hasOwn(GENRES, d.genre) ? d.genre : '', pelage: Object.hasOwn(PELAGES, d.pelage) ? d.pelage : 'roux', yeux: Object.hasOwn(YEUX, d.yeux) ? d.yeux : 'ambre', coupe: Object.hasOwn(COUPES, d.coupe) ? d.coupe : 'courte',
     son: d.son !== false, micro: d.micro !== false, achats: [...new Set(achats)], atouts: ATOUTS.map(a => a[0]).filter(x => Array.isArray(d.atouts) && d.atouts.includes(x)),
     total: nombres(d.total), succes: nombres(d.succes), quetes: Object.fromEntries(Object.entries(nombres(d.quetes)).filter(([k]) => k.startsWith(jour()))), auj: { ...nombres(d.auj), d: typeof d.auj?.d === 'string' ? d.auj.d : '' }, cape: COULEURS[d.cape] && achats.includes(d.cape) ? d.cape : 'grenat', coiffe: ETAL.some(e => e[0] === d.coiffe && e[3] === 'coiffe') && achats.includes(d.coiffe) ? d.coiffe : '' };
 }
@@ -23,9 +24,9 @@ function fusion(a, b) {
   a = nettoyer(a); b = nettoyer(b);
   const max = (x, y) => { const r = { ...x }; for (const k in y) r[k] = Math.max(r[k] || 0, y[k]); return r; };
   return { ...a, fait: max(a.fait, b.fait), coffres: max(a.coffres, b.coffres), jours: max(a.jours, b.jours), rates: max(a.rates, b.rates), pieces: Math.max(a.pieces, b.pieces), xp: Math.max(a.xp, b.xp), atouts: ATOUTS.map(x => x[0]).filter(x => a.atouts.includes(x) || b.atouts.includes(x)),
-    total: max(a.total, b.total), succes: max(a.succes, b.succes), quetes: max(a.quetes, b.quetes), auj: a.auj.d === b.auj.d ? { ...max(a.auj, b.auj), d: a.auj.d } : a.auj.d > b.auj.d ? a.auj : b.auj, achats: [...new Set([...a.achats, ...b.achats])], but: b.but, son: b.son, micro: b.micro, cape: b.cape, coiffe: b.coiffe };
+    total: max(a.total, b.total), succes: max(a.succes, b.succes), quetes: max(a.quetes, b.quetes), auj: a.auj.d === b.auj.d ? { ...max(a.auj, b.auj), d: a.auj.d } : a.auj.d > b.auj.d ? a.auj : b.auj, achats: [...new Set([...a.achats, ...b.achats])], but: b.but, son: b.son, micro: b.micro, cape: b.cape, coiffe: b.coiffe, discret: b.discret, ...(b.genre ? { genre: b.genre, pelage: b.pelage, yeux: b.yeux, coupe: b.coupe } : {}) };
 }
-const ETAL = [['grenat', 'Cape grenat', 0, 'cape'], ['turquoise', "Cape de l'oasis", 40, 'cape'], ['safran', 'Cape de safran', 70, 'cape'], ['nuit', 'Cape de nuit', 100, 'cape'], ['ecailles', "Cape d'écailles", 200, 'cape'], ['turban', 'Turban du caravanier', 60, 'coiffe'], ['sorcier', 'Chapeau de mage', 120, 'coiffe'], ['casque', 'Casque à cornes', 180, 'coiffe'], ['couronne', 'Couronne des dunes', 250, 'coiffe']];
+const ETAL = [['grenat', 'Cape grenat', 0, 'cape'], ['turquoise', "Cape de l'oasis", 40, 'cape'], ['safran', 'Cape de safran', 70, 'cape'], ['nuit', 'Cape de nuit', 100, 'cape'], ['ombre', "Cape d'ombre", 150, 'cape'], ['ecailles', "Cape d'écailles", 200, 'cape'], ['royale', 'Cape royale', 300, 'cape'], ['turban', 'Turban du caravanier', 60, 'coiffe'], ['sorcier', 'Chapeau de mage', 120, 'coiffe'], ['capuche', 'Capuche du voleur', 140, 'coiffe'], ['casque', 'Casque à cornes', 180, 'coiffe'], ['couronne', 'Couronne des dunes', 250, 'coiffe']];
 /** Atouts : [id, branche, nom, effet]. Le second de chaque branche demande le premier. Un point par niveau gagné. */
 const ATOUTS = [['vigueur', 'Corps', 'Vigueur', 'Une vie de plus à chaque leçon'], ['ours', 'Corps', "Cœur d'ours", 'Encore une vie de plus'],
   ['flair', 'Esprit', 'Flair', 'Une fois par leçon, écarte des mauvaises réponses'], ['elan', 'Esprit', 'Élan', "Double l'expérience des enchaînements"],
@@ -36,7 +37,7 @@ let P = lireInvite();
 const compte = creerComptes({
   lire: () => P, poser: p => { P = p ? nettoyer(p) : lireInvite(); }, fusion,
   vide: () => { try { localStorage.removeItem(CLE); } catch (e) { /* tant pis */ } },
-  change: quoi => { majCompte(); if (quoi === 'compte' && compte.pret) rafraichirParole(); // le studio dépend du compte
+  change: quoi => { majCompte(); if (quoi === 'compte' ? compte.pret : compte.etat === 'ok') chargerClasse(); if (quoi === 'compte' && compte.pret) rafraichirParole(); // le studio dépend du compte
     if (quoi === 'compte' && !S && !$('vue').contains(document.activeElement?.closest?.('form'))) afficher(); }
 });
 const garder = () => { if (compte.noter()) return; try { localStorage.setItem(CLE, JSON.stringify(P)); } catch (e) { /* tant pis */ } };
@@ -77,7 +78,9 @@ const SUCCES = [['pas', 'Premiers pas', 'Termine une leçon', () => Object.keys(
   ['cent', 'Cent bonnes réponses', 'Donne 100 bonnes réponses', () => P.total.justes >= 100], ['mille', 'Mille bonnes réponses', 'Donne 1 000 bonnes réponses', () => P.total.justes >= 1000],
   ['trois', 'Trois nuits', 'Joue 3 jours de suite', () => serie() >= 3], ['sept', 'Sept nuits', 'Joue 7 jours de suite', () => serie() >= 7], ['lune', 'Une lune entière', 'Joue 30 jours de suite', () => serie() >= 30],
   ['voix', 'Voix du désert', 'Prononce 10 fois juste au micro', () => P.total.voix >= 10], ['quetes', 'Parole tenue', 'Accomplis 10 quêtes', () => P.total.quetes >= 10],
+  ['podium', 'Sur le podium', 'Entre dans les 3 premiers de la semaine, à 3 joueurs au moins', () => classe?.moi?.rang <= 3 && classe.nombre >= 3],
   ['niveau', 'Griffe confirmée', 'Atteins le niveau 10', () => niveau().n >= 10], ['garde', 'Garde-robe', 'Achète 5 tenues', () => P.achats.length > 5]];
+let classe = null; // dernier classement reçu
 /** Bandeau à la manière du jeu, un à la fois. */
 const file = [];
 function annoncer(petit, grand) {
@@ -315,14 +318,14 @@ const dispense = q => `<button type="button" class="lien" data-a="sans-${q}">Je 
 
 const avecGloses = t => t.split(/(\s+)/).map(m => { const g = GLOSE.get(norm(m)); return g ? `<button type="button" class="glose" data-g="${ech(m.replace(/[.,!?]/g, ''))} : ${ech(g)}">${ech(m)}</button>` : `<span class="ta">${ech(m)}</span>`; }).join('');
 const enCombat = () => halte(S?.id)?.type === 'epreuve';
-const bulle = (e, humeur) => `<div class="bulle">${enCombat() ? bete(halte(S.id).c, S.v ? (S.v.ok ? 'touche' : 'attaque') : '') : guide(humeur, P.cape, P.coiffe)}${e.oral && !S.v ? boutonsSon(e.oral) + '</div>' + dispense('ecouter') : `<p>${e.dtTa ? boutonSon(e.dit) : ''}${e.dtTa && e.k === 'ordre' && !e.oral ? avecGloses(e.dit) : e.dtTa ? `<span class="ta">${ech(e.dit)}</span>` : ech(majuscule(e.dit))}</p></div>`}`;
+const bulle = (e, humeur) => `<div class="bulle">${enCombat() ? bete(halte(S.id).c, S.v ? (S.v.ok ? 'touche' : 'attaque') : '') : guide(humeur, P)}${e.oral && !S.v ? boutonsSon(e.oral) + '</div>' + dispense('ecouter') : `<p>${e.dtTa ? boutonSon(e.dit) : ''}${e.dtTa && e.k === 'ordre' && !e.oral ? avecGloses(e.dit) : e.dtTa ? `<span class="ta">${ech(e.dit)}</span>` : ech(majuscule(e.dit))}</p></div>`}`;
 
 function corps(e) {
   const humeur = S.v ? (S.v.ok ? 'joie' : 'triste') : 'calme', fige = S.v ? 'disabled' : '';
   if (e.k === 'neufs') return `<div class="neufs">${e.l.map(([t, f]) => `<div><span class="ta">${boutonSon(t)}${ech(t)}</span><span>${ech(f)}</span></div>`).join('')}</div>`;
   if (e.k === 'parler') {
     const r = S.r, mots = r.mots ? r.mots.map(([m, j]) => `<span class="${j ? 'juste' : 'rate'}">${ech(m)}</span>`).join(' ') : ech(e.dit), etat = r.etat || '';
-    return `<div class="bulle">${guide(humeur, P.cape, P.coiffe)}<p><span class="ta">${mots}</span><small>${ech(parole.sons(e.dit))}</small><small>${ech(e.sens)}</small></p></div><div class="oral">${boutonsSon(e.dit)}<button type="button" id="micro" class="${etat}" data-a="micro" ${S.v || etat === 'analyse' ? 'disabled' : ''}>${ico('voix')}<b>${etat === 'ecoute' ? 'Je t\'écoute…' : etat === 'analyse' ? 'J\'analyse…' : r.essais ? 'Réessayer' : 'Parler'}</b></button><p class="sens" role="status">${ech(r.msg || (r.essais ? '' : 'Ta voix est analysée par le site, puis oubliée.'))}</p>${S.v ? '' : dispense('parler')}</div>`;
+    return `<div class="bulle">${guide(humeur, P)}<p><span class="ta">${mots}</span><small>${ech(parole.sons(e.dit))}</small><small>${ech(e.sens)}</small></p></div><div class="oral">${boutonsSon(e.dit)}<button type="button" id="micro" class="${etat}" data-a="micro" ${S.v || etat === 'analyse' ? 'disabled' : ''}>${ico('voix')}<b>${etat === 'ecoute' ? 'Je t\'écoute…' : etat === 'analyse' ? 'J\'analyse…' : r.essais ? 'Réessayer' : 'Parler'}</b></button><p class="sens" role="status">${ech(r.msg || (r.essais ? '' : 'Ta voix est analysée par le site, puis oubliée.'))}</p>${S.v ? '' : dispense('parler')}</div>`;
   }
   if (e.k === 'regle') return `<div class="regles">${e.h.map(b => `<p>${b}</p>`).join('')}${tableau(e)}</div>`;
   if (e.k === 'choix') return bulle(e, humeur) + `<div class="choix">${e.o.map((x, i) => `<button type="button" id="c${i}" data-c="${i}" ${fige || (S.r.ote?.includes(i) ? 'disabled' : '')} aria-pressed="${S.r.c === i}" class="${S.v ? (i === e.a ? 'bon' : i === S.r.c ? 'faux' : '') : S.r.c === i ? 'pris' : S.r.ote?.includes(i) ? 'ote' : ''}"><kbd>${i + 1}</kbd>${ech(x)}</button>`).join('')}</div>${S.flair && !S.v ? '<button type="button" class="lien" data-a="flair">Utiliser ton flair</button>' : ''}`;
@@ -343,7 +346,7 @@ function dessinerLecon() {
     const f = S.fin;
     const n = niveau(), combat = f.vaincu ?? (f.perdu && enCombat() ? halte(S.id).c : undefined);
     z.classList.remove('combat');
-    z.innerHTML = `<div></div><div class="lc"><div class="fin">${combat === undefined ? guide(f.perdu ? 'triste' : 'joie', P.cape, P.coiffe) : bete(combat, f.perdu ? '' : 'vaincu')}${f.perdu
+    z.innerHTML = `<div></div><div class="lc"><div class="fin">${combat === undefined ? guide(f.perdu ? 'triste' : 'joie', P) : bete(combat, f.perdu ? '' : 'vaincu')}${f.perdu
       ? `<h1>${combat === undefined ? 'La caravane fait demi-tour' : 'Tu bats en retraite'}</h1><p>Tu n'as plus de vies. Relis les mots dans le grimoire ou retente ta chance tout de suite.</p>`
       : `<h1>${combat !== undefined ? `${ADVERSAIRES[combat][1]}, ${combat % 3 === 1 ? 'vaincue' : 'vaincu'}` : f.parfait ? 'Sans une faute' : 'Étoile allumée'}</h1><div class="gains"><div><b>${f.xp}</b>expérience</div><div><b>${f.pieces}</b>pièces d'or</div>${f.combo > 4 ? `<div><b>${f.combo}</b>coups d'affilée</div>` : ''}${f.serie ? `<div><b>${f.serie}</b>jour${f.serie > 1 ? 's' : ''} de suite</div>` : ''}</div>
       ${f.niveau ? `<div class="montee"><b>Niveau ${f.niveau}</b><p>${titre(f.niveau)}${points() ? `. Tu as ${points()} point${points() > 1 ? 's' : ''} d'atout à placer.` : ''}</p></div>` : `<div style="width:100%"><div class="jauge" style="margin:0 auto 8px"><i style="width:${n.dans / n.cout * 100}%"></i></div><p class="sens">Niveau ${n.n}, encore ${n.cout - n.dans} points avant le suivant</p></div>`}`}</div></div>
@@ -444,23 +447,66 @@ function pageChemin() {
   const ici = suivante(), faits = CHEMIN.filter(h => P.fait[h.id]).length, xpJour = P.jours[jour()] || 0;
   const sem = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i - 6); return `<span class="${P.jours[jour(i - 6)] ? 'fait' : ''}">${ico('feu')}${'DLMMJVS'[d.getDay()]}</span>`; }).join('');
   return `<div class="hero">${decor()}<div><div class="mot"><h1>Apprends à parler comme un Khajiit</h1><p>${faits ? `${faits} étoile${faits > 1 ? 's' : ''} allumée${faits > 1 ? 's' : ''} sur ${CHEMIN.length}. La caravane t'attend près du feu.` : 'Allume les étoiles des douze constellations et apprends le ta\'agra, quelques minutes par jour.'}</p>
-    <button type="button" class="btn" data-n="${ici ? ici.id : 'revision'}" id="reprendre">${!ici ? 'Réviser' : faits ? 'Reprendre la route' : 'Prendre la route'}</button></div>${guide('calme', P.cape, P.coiffe)}</div></div>
+    <button type="button" class="btn" data-n="${ici ? ici.id : 'revision'}" id="reprendre">${!ici ? 'Réviser' : faits ? 'Reprendre la route' : 'Prendre la route'}</button>${P.genre ? '' : '<a class="btn doux" href="#apparence">Créer mon Khajiit</a>'}</div>${guide('calme', P)}</div></div>
   <section class="ciel" id="ciel" aria-label="Constellations">${leCiel()}</section>
   <div class="panneaux"><div class="carte"><h3>Quêtes du jour</h3>${quetesDuJour().map(q => `<div class="quete ${q.fait >= q.but ? 'fait' : ''}"><i></i><span>${q.texte}</span><b>${q.fait >= q.but ? 'Accomplie' : `${q.fait}/${q.but}`}</b></div>`).join('')}<p class="sens">${PRIME} pièces d'or par quête. Elles changent chaque nuit.</p></div>
     <div class="carte"><h3>Objectif du jour</h3><div class="jauge or"><i style="width:${Math.min(100, xpJour / P.but * 100)}%"></i></div><p>${Math.min(xpJour, P.but)} sur ${P.but} points d'expérience${xpJour >= P.but ? ', objectif atteint' : ''}</p>
     <label for="but">Mon rythme <select id="but">${[[15, 'Tranquille'], [30, 'Régulier'], [60, 'Intense']].map(([n, t]) => `<option value="${n}" ${P.but === n ? 'selected' : ''}>${t}, ${n}</option>`).join('')}</select></label><label for="son">Sons <select id="son"><option value="1" ${P.son ? 'selected' : ''}>Activés</option><option value="" ${P.son ? '' : 'selected'}>Coupés</option></select></label>${parole.micro ? `<label for="micro-regl">Micro <select id="micro-regl"><option value="1" ${P.micro ? 'selected' : ''}>Activé</option><option value="" ${P.micro ? '' : 'selected'}>Coupé</option></select></label>` : ''}</div>
+    ${compte.serveur ? `<div class="carte"><h3>Classement de la semaine</h3><div id="classe-court">${classeCourt()}</div><a class="lien" href="#classement">Voir tout le classement</a></div>` : ''}
     <div class="carte"><h3>${serie()} jour${serie() > 1 ? 's' : ''} de suite</h3><div class="jours">${sem}</div></div>${parole.studio ? `<div class="carte"><h3>La voix du site</h3><p>${TEXTES.mots.filter(x => enregistre(x[0])).length} mots sur ${TEXTES.mots.length} enregistrés.</p><p style="margin-top:14px"><a class="btn doux" href="#studio">Ouvrir le studio</a></p></div>` : ''}${compte.serveur && !compte.nom ? '<div class="carte"><h3>Garde ta progression</h3><p>Un compte l\'enregistre et te suit sur chaque appareil.</p><p style="margin-top:14px"><a class="btn doux" href="#compte">Créer un compte</a></p></div>' : ''}</div>`;
+}
+// ───────── Classement de la semaine ─────────
+const ligneClasse = (j, portrait) => `<div class="rang-ligne ${j.moi ? 'moi' : ''}"><b>${j.rang}</b>${portrait ? guide('calme', j.allure) : ''}<span>${ech(j.nom)}${portrait ? `<small>Niveau ${niveau(Math.min(1e7, Number(j.xp) || 0)).n}</small>` : ''}</span><strong>${j.points}</strong></div>`;
+const classeCourt = () => !classe ? '<p class="sens">Chargement…</p>' : classe.erreur ? '<p class="sens">Classement indisponible pour le moment.</p>' : classe.joueurs.length ? classe.joueurs.slice(0, 3).map(j => ligneClasse(j)).join('') + (classe.moi?.rang > 3 ? ligneClasse(classe.moi) : '') : '<p>Personne n\'a encore joué cette semaine. La première place est libre.</p>';
+function classeLong() {
+  if (!classe || classe.erreur || !classe.joueurs.length) return classeCourt();
+  const { joueurs: l, moi, gagnant, reste } = classe, devant = moi && l.find(j => j.rang === moi.rang - 1), j = Math.floor(reste / 86400), h = Math.max(1, Math.floor(reste / 3600));
+  const mot = P.discret ? 'Tu as choisi de ne pas apparaître.' : !compte.nom ? 'Crée un compte pour y entrer.' : !moi ? 'Termine une leçon pour y entrer.' : moi.rang === 1 ? 'Tu es en tête. Tiens bon !' : devant ? `Encore ${devant.points - moi.points + 1} points pour passer devant ${ech(devant.nom)}.` : `Tu es à la place ${moi.rang}.`;
+  return `<p>${mot} ${j ? `Il reste ${j} jour${j > 1 ? 's' : ''}` : `Il reste ${h} heure${h > 1 ? 's' : ''}`} avant la remise à zéro.</p><div class="rangs">${l.map(x => ligneClasse(x, true)).join('')}${moi?.rang > l.length ? ligneClasse(moi, true) : ''}</div>${gagnant ? `<p class="sens">La semaine passée : ${ech(gagnant.nom)}, avec ${gagnant.points} points.</p>` : ''}`;
+}
+let demande = 0;
+async function chargerClasse() {
+  if (!compte.serveur) return;
+  const moi = ++demande;
+  let d; try { d = await compte.classement(); } catch (e) { d = classe || { erreur: true, joueurs: [] }; }
+  if (moi !== demande) return;
+  classe = d;
+  if ($('classe-court')) $('classe-court').innerHTML = classeCourt();
+  if ($('classe-long')) $('classe-long').innerHTML = classeLong();
+  if (compte.nom && !P.succes.podium && SUCCES.find(x => x[0] === 'podium')[3]()) { bilan(); garder(); }
+}
+function pageClassement() {
+  return `<div class="page"><h1>Classement</h1><p>Les points d'expérience gagnés depuis lundi. Tout le monde repart de zéro chaque semaine.</p>${compte.serveur ? `<div id="classe-long">${classeLong()}</div>${compte.nom ? `<label class="enchainer"><input type="checkbox" id="visible" ${P.discret ? '' : 'checked'}> Afficher mon nom et mon Khajiit aux autres voyageurs</label>` : '<p style="margin-top:22px"><a class="btn" href="#compte">Créer un compte</a></p>'}` : '<p>Le classement ne marche que si le site est ouvert par son serveur.</p>'}</div>`;
+}
+
+// ───────── Apparence ─────────
+function pageApparence() {
+  const n = niveau().n, g = P.genre || 'homme', choix = (champ, id, contenu, nom, ferme) => `<button type="button" id="ap-${champ}-${id}" data-ap="${champ}" data-v="${id}" aria-pressed="${(P[champ] || 'homme') === id}" ${ferme ? 'disabled' : ''}>${contenu}<span>${nom}</span></button>`;
+  const nu = { ...P, genre: g, coiffe: '' };
+  return `<div class="page apparence"><div class="portrait">${guide('calme', { ...P, genre: g })}<button type="button" class="btn doux" id="ap-hasard" data-ap="hasard">Au hasard</button></div><div>
+    <h1>Ton Khajiit</h1><div class="volets">${Object.entries(GENRES).map(([k, t]) => `<button type="button" id="ap-genre-${k}" data-ap="genre" data-v="${k}" aria-pressed="${g === k}">${t}</button>`).join('')}</div>
+    <h3>Pelage</h3><div class="options">${Object.entries(PELAGES).map(([k, p]) => choix('pelage', k, guide('calme', { ...nu, pelage: k, coupe: 'courte' }), p.niveau > n ? `Niveau ${p.niveau}` : p.nom, p.niveau > n)).join('')}</div>
+    <h3>Yeux</h3><div class="options teintes">${Object.entries(YEUX).map(([k, y]) => choix('yeux', k, `<i style="background:radial-gradient(circle,#0c0705 22%,${y[1]} 26%,${y[2]} 70%)"></i>${y[3] ? `<i style="background:radial-gradient(circle,#0c0705 22%,${y[3]} 26%,${y[4]} 70%)"></i>` : ''}`, y[0])).join('')}</div>
+    <h3>Coiffure</h3><div class="options">${Object.entries(COUPES).map(([k, t]) => choix('coupe', k, guide('calme', { ...nu, coupe: k }), t)).join('')}</div>
+    <p class="sens">Les capes et les couvre-chefs s'achètent à la <a href="#boutique">boutique</a>. Certains couvre-chefs cachent une partie de la coiffure.</p></div></div>`;
+}
+function changerApparence(champ, v) {
+  if (champ === 'hasard') {
+    const un = l => l[Math.random() * l.length | 0], n = niveau().n;
+    Object.assign(P, { genre: un(Object.keys(GENRES)), pelage: un(Object.entries(PELAGES).filter(([, p]) => !(p.niveau > n)).map(x => x[0])), yeux: un(Object.keys(YEUX)), coupe: un(Object.keys(COUPES)) });
+  } else { P[champ] = v; P.genre ||= 'homme'; }
+  garder(); const y = scrollY; afficher(); scrollTo(0, y); $(champ === 'hasard' ? 'ap-hasard' : `ap-${champ}-${v}`)?.focus({ preventScroll: true });
 }
 function pageHeros() {
   const libres = points(), gagnes = SUCCES.filter(x => P.succes[x[0]]).length, branches = [...new Set(ATOUTS.map(a => a[1]))];
   const bouton = ([id, , nom, effet], i, l) => { const pret = !atout(id) && (!i || atout(l[0][0])); return `${i ? `<span class="lienatout ${atout(id) ? 'vif' : ''}"></span>` : ''}<button type="button" class="atout ${atout(id) ? 'acquis' : pret && libres ? 'libre' : ''}" id="at-${id}" data-atout="${id}" ${pret && libres ? '' : 'aria-disabled="true"'}><b></b><strong>${nom}</strong><span>${effet}${atout(id) ? '<br><span class="ta">Acquis</span>' : ''}</span></button>`; };
-  return `<div class="page">${plaque()}<h1 style="margin-top:34px">Atouts</h1><p>Chaque niveau donne un point à placer. ${libres ? `Tu en as ${libres} : touche une étoile bleue.` : P.atouts.length === ATOUTS.length ? 'Tu les as tous.' : `Le prochain est à ${niveau().cout - niveau().dans} points d'expérience.`}</p>
+  return `<div class="page">${plaque()}<div class="tete" style="margin-top:30px">${guide('calme', P)}<div><h1>Héros</h1><p style="margin-bottom:16px">${GENRES[P.genre || 'homme']}, ${PELAGES[P.pelage].nom.toLowerCase()}.</p><a class="btn doux" href="#apparence">Changer d'apparence</a></div></div><h2>Atouts</h2><p>Chaque niveau donne un point à placer. ${libres ? `Tu en as ${libres} : touche une étoile bleue.` : P.atouts.length === ATOUTS.length ? 'Tu les as tous.' : `Le prochain est à ${niveau().cout - niveau().dans} points d'expérience.`}</p>
     <div class="atouts">${nebuleuse(1)}${branches.map(b => `<div class="branche"><h3>${b}</h3>${ATOUTS.filter(a => a[1] === b).map(bouton).join('')}</div>`).join('')}</div>
     <h2>Hauts faits ${gagnes}/${SUCCES.length}</h2><div class="faits">${SUCCES.map(([id, nom, comment]) => `<div class="${P.succes[id] ? 'acquis' : ''}">${ico('etoile')}<strong>${nom}</strong><small>${comment}</small></div>`).join('')}</div></div>`;
 }
 function pageRevision() {
   const durs = DICO.filter(v => P.rates[v[0]] > 0).sort((a, b) => P.rates[b[0]] - P.rates[a[0]]).slice(0, 18);
-  return `<div class="page"><div class="tete">${guide('calme', P.cape, P.coiffe)}<div><h1>Révision au coin du feu</h1><p>Une leçon courte, sans vies à perdre, qui ramène d'abord les mots que tu as ratés.</p></div></div><button type="button" class="btn" data-n="revision" id="reviser">Lancer une révision</button>${parole.voix ? ' <button type="button" class="btn doux" data-n="voix" id="oral">Travailler ma prononciation</button>' : ''}${parole.studio ? ' <a class="btn doux" href="#studio">Enregistrer ma voix</a>' : ''}
+  return `<div class="page"><div class="tete">${guide('calme', P)}<div><h1>Révision au coin du feu</h1><p>Une leçon courte, sans vies à perdre, qui ramène d'abord les mots que tu as ratés.</p></div></div><button type="button" class="btn" data-n="revision" id="reviser">Lancer une révision</button>${parole.voix ? ' <button type="button" class="btn doux" data-n="voix" id="oral">Travailler ma prononciation</button>' : ''}${parole.studio ? ' <a class="btn doux" href="#studio">Enregistrer ma voix</a>' : ''}
   <h2 style="margin-top:36px">Mots à retravailler</h2>${durs.length ? liste(durs) : '<p>Aucun pour l\'instant. Les mots que tu rates en leçon apparaîtront ici, et disparaîtront quand tu les sauras.</p>'}</div>`;
 }
 const liste = l => `<div class="mots">${l.map(([t, f]) => `<div><span class="ta">${boutonSon(t)}${ech(t)}</span><span>${ech(f)}</span></div>`).join('')}</div>`;
@@ -470,9 +516,9 @@ function pageGrimoire(n) {
   <div id="chapitres"><details><summary>Prononcer le ta'agra</summary><div><p>Aucun guide officiel n'existe. Voici la convention de ce site, pensée pour un francophone : une lettre, un son, et rien n'est muet.</p><table>${SONS.map(([l, s, m]) => `<tr><td class="ta">${l}</td><td>${s}</td><td><span class="ta">${boutonSon(m)}${m}</span> ${parole.sons(m)}</td></tr>`).join('')}</table><p>Les mots que personne n'a enregistrés sont lus par une voix de synthèse française : le « h » soufflé n'y est pas marqué, et il n'est pas exigé au micro.</p>${parole.studio ? '<p><a class="btn" href="#studio">Enregistrer ma voix</a></p>' : ''}</div></details>${LECONS.map((l, i) => `<details id="regle-${i + 1}" ${i + 1 === n || (!n && i === 0) ? 'open' : ''}><summary>${l.t}</summary><div>${l.body.map(b => `<p>${b}</p>`).join('')}${tableau(l)}${liste(l.voc)}<h3>Exemples</h3>${liste(l.ex)}</div></details>`).join('')}</div></div>`;
 }
 function pageBoutique() {
-  return `<div class="page"><h1>L'étal du marchand</h1><p>Habille ta guide avec les pièces gagnées en chemin. Tu as ${P.pieces} pièce${P.pieces > 1 ? 's' : ''} d'or.</p><div class="etal">${ETAL.map(([id, nom, prix, type]) => {
+  return `<div class="page"><h1>L'étal du marchand</h1><p>Habille ton Khajiit avec les pièces gagnées en chemin. Tu as ${P.pieces} pièce${P.pieces > 1 ? 's' : ''} d'or.</p><div class="etal">${ETAL.map(([id, nom, prix, type]) => {
     const a = P.achats.includes(id), porte = P[type] === id;
-    return `<div class="carte">${type === 'cape' ? guide('calme', id, '') : guide('calme', P.cape, id)}<h3>${nom}</h3><button type="button" class="btn ${a ? 'doux' : 'or'}" id="a-${id}" data-achat="${id}" ${(porte && type === 'cape') || (!a && P.pieces < prix) ? 'disabled' : ''}>${porte ? (type === 'cape' ? 'Portée' : 'Retirer') : a ? 'Porter' : `${ico('piece')}${prix}`}</button></div>`;
+    return `<div class="carte">${type === 'cape' ? guide('calme', { ...P, cape: id, coiffe: '' }) : guide('calme', { ...P, coiffe: id })}<h3>${nom}</h3><button type="button" class="btn ${a ? 'doux' : 'or'}" id="a-${id}" data-achat="${id}" ${(porte && type === 'cape') || (!a && P.pieces < prix) ? 'disabled' : ''}>${porte ? (type === 'cape' ? 'Portée' : 'Retirer') : a ? 'Porter' : `${ico('piece')}${prix}`}</button></div>`;
   }).join('')}</div></div>`;
 }
 
@@ -490,7 +536,7 @@ let admins = null;
 const listeAdmins = () => admins ? admins.map(n => `<div><b>${ech(n)}</b>${n === compte.nom ? '<span>toi</span>' : `<button type="button" class="lien" data-retirer="${ech(n)}">Retirer</button>`}</div>`).join('') : '<p>Chargement…</p>';
 const majAdmins = l => { admins = l; if ($('admins')) $('admins').innerHTML = listeAdmins(); };
 function pageCompte() {
-  const tete = (h, p) => `<div class="page"><div class="tete">${guide('calme', P.cape, P.coiffe)}<div><h1>${h}</h1><p>${p}</p></div></div>`;
+  const tete = (h, p) => `<div class="page"><div class="tete">${guide('calme', P)}<div><h1>${h}</h1><p>${p}</p></div></div>`;
   if (!compte.pret) return tete('Ton compte', 'Un instant, la caravane arrive…') + '</div>';
   if (!compte.serveur) return tete('Ton compte', 'Les comptes ne marchent que si le site est ouvert par son serveur, voie-des-lunes.exe. Ici, ta progression reste dans ce navigateur.') + '</div>';
   if (!compte.nom || compte.etat === 'expire') {
@@ -607,10 +653,10 @@ function actionStudio(quoi, v) {
 }
 
 function afficher() {
-  const h = location.hash.slice(1), regle = h.match(/^regle-(\d+)$/), page = regle ? 'grimoire' : ['revision', 'grimoire', 'boutique', 'heros', 'compte', 'studio'].includes(h) ? h : 'chemin';
+  const h = location.hash.slice(1), regle = h.match(/^regle-(\d+)$/), page = regle ? 'grimoire' : ['revision', 'grimoire', 'boutique', 'heros', 'classement', 'apparence', 'compte', 'studio'].includes(h) ? h : 'chemin';
   $('compteurs').innerHTML = `<span class="niv"><small>Niveau</small>${niveau().n}</span><span title="Jours de suite">${ico('feu')}${serie()}</span><span title="Pièces d'or">${ico('piece')}${P.pieces}</span>`;
-  document.querySelectorAll('#menu a').forEach(a => a.hash === '#' + page ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  $('vue').innerHTML = { chemin: pageChemin, revision: pageRevision, grimoire: () => pageGrimoire(regle ? +regle[1] : 0), boutique: pageBoutique, heros: pageHeros, compte: pageCompte, studio: pageStudio }[page]();
+  document.querySelectorAll('#menu a').forEach(a => a.hash === '#' + (page === 'apparence' ? 'heros' : page) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  $('vue').innerHTML = { chemin: pageChemin, revision: pageRevision, grimoire: () => pageGrimoire(regle ? +regle[1] : 0), boutique: pageBoutique, heros: pageHeros, classement: pageClassement, apparence: pageApparence, compte: pageCompte, studio: pageStudio }[page]();
   page === 'compte' ? $('lien-compte').setAttribute('aria-current', 'page') : $('lien-compte').removeAttribute('aria-current');
   majCompte();
   if (page === 'chemin') centrerRangee();
@@ -621,6 +667,7 @@ $('vue').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
   const { n, achat } = b.dataset;
   if (b.dataset.ciel) return choisirCiel(+b.dataset.ciel, b.id || [...document.querySelectorAll('.voisine')].indexOf(b));
+  if (b.dataset.ap) return changerApparence(b.dataset.ap, b.dataset.v);
   if (b.dataset.atout) {
     const [id, branche, nom, effet] = ATOUTS.find(a => a[0] === b.dataset.atout), base = ATOUTS.find(a => a[1] === branche);
     if (atout(id)) return;
@@ -651,6 +698,7 @@ $('vue').addEventListener('click', ev => {
 });
 $('vue').addEventListener('change', ev => {
   if (ev.target.id === 'but') { P.but = +ev.target.value; garder(); afficher(); $('but').focus({ preventScroll: true }); }
+  if (ev.target.id === 'visible') { P.discret = !ev.target.checked; garder(); }
   if (ev.target.id === 'st-suite') ST.suite = ev.target.checked;
   if (ev.target.id === 'micro-regl') { P.micro = !!ev.target.value; garder(); }
   if (ev.target.id === 'son') { P.son = !!ev.target.value; garder(); }
@@ -677,5 +725,6 @@ async function rafraichirParole() {
 const instantane = () => window.claude?.hot?.snapshot?.(() => ({ S }));
 const demarrer = d => { afficher(); if (d?.S?.q) { S = d.S; S.r.etat = ''; dessinerLecon(); } };
 window.claude?.hot?.ready ? window.claude.hot.ready(demarrer) : demarrer(window.claude?.hot?.data);
+document.querySelectorAll('#menu a').forEach(a => a.insertAdjacentHTML('afterbegin', ico({ chemin: 'etoile', grimoire: 'mots', boutique: 'piece' }[a.hash.slice(1)] || a.hash.slice(1))));
 compte.demarrer();
 }

@@ -31,6 +31,7 @@ button{cursor:pointer}
 #menu a{position:relative;padding:8px 13px;font:500 23px/1.2 var(--titre);text-transform:uppercase;letter-spacing:.04em;text-decoration:none;color:var(--gris)}
 #menu a:hover,#menu a[aria-current]{color:#fff}
 #menu a[aria-current]::after{content:"";position:absolute;left:50%;bottom:-3px;width:8px;height:8px;margin-left:-4px;background:var(--or);transform:rotate(45deg)}
+#menu .ico{display:none}
 #compteurs{display:flex;gap:16px;font:500 25px/1 var(--titre)}
 #compteurs span{display:flex;align-items:center;gap:5px;white-space:nowrap}#compteurs .ico{width:22px}
 #compteurs small{color:var(--gris);font-size:20px;text-transform:uppercase}
@@ -131,6 +132,23 @@ td{padding:6px 24px 6px 0;vertical-align:top}table{border-collapse:collapse}
 .faits .ico{grid-row:span 2;width:30px;height:30px;color:#465056}.faits .acquis .ico{color:var(--or);filter:drop-shadow(0 0 6px #e0b76688)}
 .faits strong{font:500 24px/1.1 var(--titre);text-transform:uppercase;letter-spacing:.03em;color:var(--gris)}.faits .acquis strong{color:#fff}.faits small{font-size:16px;color:var(--gris)}
 
+/* Classement */
+.rang-ligne{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--filet2)}
+.rang-ligne b,.rang-ligne strong{font:500 26px/1 var(--titre)}.rang-ligne b{color:var(--gris);text-align:center}.rang-ligne:first-child b{color:var(--or)}
+.rang-ligne span{overflow-wrap:anywhere}.rang-ligne small{display:block;color:var(--gris);font-size:16px;line-height:1.2}.rang-ligne.moi{background:linear-gradient(90deg,#e0b76622,#0000);box-shadow:inset 2px 0 var(--or)}
+.rangs{max-width:640px;margin:22px 0}.rangs .rang-ligne{grid-template-columns:40px 58px 1fr auto;padding:8px 12px 0}.rangs .guide{display:block;height:70px}.rangs .rang-ligne span{font-size:21px;font-weight:500;line-height:1.2}.rangs strong{font-size:32px}
+.page>.enchainer{display:flex;margin-top:8px}
+
+/* Apparence */
+.apparence{display:grid;grid-template-columns:minmax(220px,340px) minmax(0,1fr);gap:40px;align-items:start;max-width:1100px}
+.portrait{position:sticky;top:84px;display:grid;justify-items:center;gap:16px;padding:20px 20px 24px;border:1px solid var(--filet2);background:radial-gradient(circle at 50% 38%,#2a4a5a,#10191f 70%)}.portrait .guide{width:100%}
+.apparence h1{margin-bottom:18px}.apparence h3{margin:28px 0 12px}.apparence .volets{max-width:360px}
+.options{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.options button{display:grid;justify-items:center;align-content:end;gap:6px;min-height:44px;padding:8px 4px;border:1px solid var(--filet2);background:var(--pierre);font-size:16px;line-height:1.15;overflow:hidden}
+.options button:hover:not(:disabled){border-color:var(--gris)}.options [aria-pressed=true]{border-color:var(--or);box-shadow:inset 0 0 0 1px var(--or);background:#241f14}
+.options button:disabled{color:var(--gris);cursor:default}.options button:disabled .guide{filter:brightness(.25)}
+.options .guide{width:86px;display:block}.teintes button{grid-auto-flow:column;align-content:center;justify-content:center;align-items:center}.teintes i{width:24px;height:24px;border-radius:50%}
+
 /* Leçon */
 #lecon{position:fixed;inset:0;z-index:20;display:grid;grid-template-rows:auto 1fr auto;background:radial-gradient(ellipse 90% 60% at 50% 0,#17303c,#0000 75%),var(--nuit)}
 #lecon.combat{background:radial-gradient(ellipse 90% 60% at 50% 0,#43201c,#0000 75%),var(--nuit)}
@@ -225,11 +243,13 @@ footer p{max-width:62ch;font-size:16px}
 .prises span:last-child{text-align:end}.prises .fait{color:var(--mousse)}.prises .ico{width:22px;height:22px}
 #admins>div{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;max-width:440px;border-bottom:1px solid var(--filet2)}#admins span{color:var(--gris)}
 
+@media(max-width:1180px){#compteurs .niv{display:none}#menu{gap:0}#menu a{padding-inline:9px;font-size:21px;letter-spacing:.02em}}
 @media(max-width:980px){#compteurs .niv{display:none}.voute{grid-template-columns:40px minmax(0,1fr) 40px}.voisine svg{display:none}.voisine::before{content:"";display:block;width:15px;height:15px;margin:42px auto;border:solid var(--os);border-width:2px 0 0 2px;transform:rotate(-45deg)}.voisine:last-child::before{transform:rotate(135deg)}.voisine{width:40px;opacity:.9}.figure{margin-inline:30px}}
 @media(max-width:880px){
  #barre{gap:8px;justify-content:space-between}.marque{font-size:25px;flex:1;letter-spacing:.02em}#compteurs{gap:9px;font-size:22px}#compteurs .ico{width:19px}
  #menu{position:fixed;inset:auto 0 0;background:#080a0c;border-top:1px solid var(--filet2);padding:4px 4px calc(6px + env(safe-area-inset-bottom,0px));justify-content:space-around;gap:0}
- #menu a{padding:12px 6px;font-size:20px;letter-spacing:.02em}#menu a[aria-current]::after{top:-5px;bottom:auto}footer{padding-bottom:96px}
+ #menu a{flex:1 1 auto;display:grid;justify-items:center;gap:2px;padding:8px 1px 4px;font-size:17px;letter-spacing:0}#menu .ico{display:block;width:22px;height:22px;color:inherit}
+ .apparence{grid-template-columns:minmax(0,1fr);gap:24px}.portrait{position:static;padding:14px}.portrait .guide{width:min(230px,60vw)}#menu a[aria-current]::after{top:-5px;bottom:auto}footer{padding-bottom:96px}
  .hero>div{padding-top:30px}.hero .mot{padding-bottom:190px}.hero .guide{position:absolute;right:8px;bottom:0;margin:0}
  .bulle{gap:14px}.bulle .guide,.bulle .bete{width:80px}.bulle p{font-size:20px;padding:12px 16px}.lf>div{flex-wrap:wrap}.lf .btn{flex:1 1 100%}.lf p{flex:1 1 100%}.lf p:empty{display:none}
  .choix button,.paires button{font-size:18px;padding-inline:13px}.tete .guide{width:96px}

@@ -1,40 +1,4 @@
-// Tous les dessins du site (SVG) : guide, paysage, ciel, constellations, adversaires, icônes.
-
-const COULEURS = { grenat: ['#7d2a2c', '#541a1f'], turquoise: ['#2c6a70', '#1b464c'], safran: ['#a9762f', '#75501d'], nuit: ['#3a4172', '#252a4e'], ecailles: ['#4c5a52', '#303a35'] };
-
-/** La guide khajiit. humeur : calme, joie, triste. */
-function guide(humeur = 'calme', cape = 'grenat', coiffe = '') {
-  const [c1, c2] = COULEURS[cape] || COULEURS.grenat, miroir = d => `${d}<g transform="matrix(-1 0 0 1 240 0)">${d}</g>`, bas = humeur === 'triste';
-  const yeux = miroir(humeur === 'joie'
-    ? '<path d="M72 110q16-17 35 2" fill="none" stroke="#22130d" stroke-width="5.500" stroke-linecap="round"/>'
-    : `<path d="M68 ${bas ? 110 : 102}Q88 ${bas ? 100 : 91} 108 113 86 121 68 ${bas ? 110 : 102}z" fill="#22130d"/><path d="M73 ${bas ? 110 : 104}Q88 ${bas ? 103 : 96} 103 112 87 117 73 ${bas ? 110 : 104}z" fill="#f0b93f"/><ellipse cx="89" cy="107" rx="3.500" ry="8" fill="#22130d"/><circle cx="85" cy="103" r="2" fill="#fff3cf"/>`)
-    + (bas ? miroir('<path d="M70 96l30-9" stroke="#4a2c1a" stroke-width="6" stroke-linecap="round"/>') : '');
-  const bouche = { joie: '<path d="M102 151q18 20 36 0-18 7-36 0z" fill="#4a1a1a"/><path d="M106 152l4 7 3-6zM134 152l-4 7-3-6z" fill="#fbf3df"/>', triste: '<path d="M107 161q13-10 26 0" fill="none" stroke="#4a2c1a" stroke-width="3.500" stroke-linecap="round"/>' }[humeur]
-    || '<path d="M120 141v9q-8 8-18 2M120 150q8 8 18 2" fill="none" stroke="#4a2c1a" stroke-width="3.500" stroke-linecap="round"/>';
-  const coiffes = {
-    turban: '<path d="M58 82q4-56 62-56t62 56q-62-26-124 0z" fill="#2c6a70"/><path d="M62 66q54-42 114 4M76 46q46-14 88 16" fill="none" stroke="#1b464c" stroke-width="5"/><path d="M120 54l9 12-9 12-9-12z" fill="#e5b85c"/>',
-    sorcier: '<path d="M80 62Q98 2 154-8q-12 22 6 68z" fill="#3a4172"/><path d="M122 61q2-42 32-69-12 22 6 68z" fill="#252a4e"/><ellipse cx="120" cy="65" rx="78" ry="13" fill="#3a4172"/><path d="M79 58q40 12 82 0l1 8q-42 10-84 0z" fill="#c99a45"/>',
-    couronne: '<path d="M70 70l-8-44 27 20 31-34 31 34 27-20-8 44q-50-15-100 0z" fill="#d9ab52"/><path d="M70 70l-2-12q52-15 104 0l-2 12q-50-15-100 0z" fill="#93692a"/><path d="M120 34l7 9-7 9-7-9z" fill="#8e2f31"/>',
-    casque: `${miroir('<path d="M80 62Q38 58 22 2q22 30 64 34z" fill="#d8cdb4"/><path d="M80 62Q46 56 30 24q20 26 54 28z" fill="#9c8f76"/>')}<path d="M62 84Q62 24 120 20t58 64l-16 2q-42-18-84 0z" fill="#7d868b"/><path d="M120 20q58 4 58 64l-16 2q-20-9-42-9z" fill="#565f65"/><path d="M112 20h16l4 96-12 12-12-12z" fill="#99a2a6"/><path d="M62 84q58-26 116 0l-3 12q-55-22-110 0z" fill="#aeb6b8"/>`
-  };
-  return `<svg class="guide ${humeur}" viewBox="0 -12 240 302" role="img" aria-label="Guide khajiit, ${humeur === 'joie' ? 'ravie' : bas ? 'désolée' : 'attentive'}">
-<path d="M22 290q2-78 66-104h64q64 26 66 104z" fill="${c1}"/><path d="M120 186h32q64 26 66 104h-98z" fill="${c2}"/>
-<path d="M96 200l24 22 24-22-6 90h-36z" fill="#3b2c22"/><path d="M120 222l24-22-6 90h-18z" fill="#2a1f18"/><path d="M98 244h44v13H98z" fill="#1c1511"/><path d="M111 240h18v21h-18z" fill="#b98c43"/><path d="M116 245h8v11h-8z" fill="#1c1511"/>
-${cape === 'ecailles' ? miroir('<g fill="none" stroke="#7f9186" stroke-width="2" opacity=".7"><path d="M44 236q8 10 16 0 8 10 16 0 8 10 16 0M36 256q8 10 16 0 8 10 16 0 8 10 16 0 8 10 16 0M34 276q8 10 16 0 8 10 16 0 8 10 16 0 8 10 16 0"/></g>') : ''}
-${miroir('<path d="M62 100L46 20q0-8 7-5l48 44z" fill="#a06b3d"/><path d="M66 80L55 32l30 30z" fill="#d39a82"/><path d="M47 22l-6-18 15 13z" fill="#4a2c1a"/>')}
-<g fill="none" stroke="#d9ab52" stroke-width="3.500"><circle cx="50" cy="56" r="7"/><circle cx="54" cy="73" r="6"/></g>
-<path d="M120 38l40 10 24 40 14 30-16 8 8 18-22 4-8 22-40 22-40-22-8-22-22-4 8-18-16-8 14-30 24-40z" fill="#bd8550"/>
-<path d="M120 38l40 10 24 40 14 30-16 8 8 18-22 4-8 22-40 22z" fill="#95633a"/>
-<path d="M120 38l-40 10-22 38 34-8 28 22 28-22 34 8-22-38z" fill="#cf9a62"/><path d="M120 38l40 10 22 38-34-8-28 22z" fill="#a8723f"/>
-<g fill="#4a2c1a"><path d="M113 37h14l-7 44zM92 43l10-2 6 32zM148 43l-10-2-6 32zM44 116l30 8-26 4zM196 116l-30 8 26 4zM56 142l24-6-18 16zM184 142l-24-6 18 16z"/></g>
-<path d="M120 104l14 18 16 12 2 24-18 18-14 8-14-8-18-18 2-24 16-12z" fill="#e9d8b7"/><path d="M120 104l14 18 16 12 2 24-18 18-14 8z" fill="#cdb68f"/>
-<path d="M106 126h28l-6 10-8 6-8-6z" fill="#4a231f"/><path d="M109 128h12l-4 4z" fill="#8a4d45"/>
-${yeux}${bouche}
-<g stroke="#f4ead2" stroke-width="2" stroke-linecap="round" opacity=".85"><path d="M92 144l-46-8M92 151l-44 4M94 158l-38 14M148 144l46-8M148 151l44 4M146 158l38 14"/></g>
-<path d="M50 196l18-20 10 8 10-12 12 14 10-8 10 10 10-10 10 8 12-14 10 12 10-8 18 20 10 26-18-8-8 14-16-12-12 14-14-12-12 12-12-12-14 12-12-14-16 12-8-14-18 8z" fill="#6f6357"/><path d="M120 190l10-10 10 8 12-14 10 12 10-8 18 20 10 26-18-8-8 14-16-12-12 14-14-12-12 12z" fill="#4e463e"/>
-<path d="M120 200l13 15-13 15-13-15z" fill="#d9ab52"/><path d="M123 207a8.500 8.500 0 1 0 0 16 10.500 10.500 0 0 1 0-16z" fill="#33261b"/>
-${coiffes[coiffe] || ''}</svg>`;
-}
+// Dessins du site (SVG) : paysage, ciel, constellations, adversaires, icônes.
 
 /** Paysage de l'accueil : montagnes du nord, aurore, deux lunes, camp de la caravane. */
 function decor() {
@@ -117,6 +81,9 @@ const ICONES = {
   etoile: '<path d="M16 3l4 9 9 1-7 6 2 10-8-5-8 5 2-10-7-6 9-1z"/>',
   voix: '<path d="M12 8q0-5 4-5t4 5v8q0 5-4 5t-4-5z"/><path d="M8 15q0 9 8 9t8-9M16 24v5M11 29h10" class="creux"/>',
   hp: '<path d="M4 12h6l8-7v22l-8-7H4z"/><path d="M22 11q4 5 0 10M25 7q7 9 0 18" class="creux"/>',
+  heros: '<path d="M5 4l8 6h6l8-6 1 13-5 8-7 4-7-4-5-8z"/><path d="M10 16l4 2M22 16l-4 2M14 22l2 2 2-2" class="creux"/>',
+  classement: '<path d="M4 9l6 5 6-9 6 9 6-5-3 15H7z"/><path d="M8 20h16" class="creux"/>',
+  revision: '<path d="M16 5a11 11 0 1 0 11 11h-4a7 7 0 1 1-7-7v4l7-6-7-6z"/>',
   eclair: '<path d="M18 2L6 18h8l-3 12 15-18h-9z"/>',
   fermer: '<path d="M8 5l8 8 8-8 3 3-8 8 8 8-3 3-8-8-8 8-3-3 8-8-8-8z"/>'
 };

@@ -78,6 +78,7 @@ function creerComptes(jeu) {
       sortir();
       if (garde) try { localStorage.setItem(CACHE(nom), JSON.stringify(garde)); } catch (e) { /* tant pis */ }
     },
+    classement: () => appel('GET', 'classement'),
     admins: () => appel('GET', 'admins').then(d => d.admins),
     nommer: (nom, admin) => appel('PUT', 'admins', { nom, admin }).then(d => d.admins),
     changerMdp: (mdp, nouveau) => appel('PUT', 'mot-de-passe', { mdp, nouveau }),
