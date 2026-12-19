@@ -29,7 +29,8 @@ let P = lireInvite();
 const compte = creerComptes({
   lire: () => P, poser: p => { P = p ? nettoyer(p) : lireInvite(); }, fusion,
   vide: () => { try { localStorage.removeItem(CLE); } catch (e) { /* tant pis */ } },
-  change: quoi => { majCompte(); if (quoi === 'compte' && !S && !$('vue').contains(document.activeElement?.closest?.('form'))) afficher(); }
+  change: quoi => { majCompte(); if (quoi === 'compte' && compte.pret) rafraichirParole(); // le studio dépend du compte
+    if (quoi === 'compte' && !S && !$('vue').contains(document.activeElement?.closest?.('form'))) afficher(); }
 });
 const garder = () => { if (compte.noter()) return; try { localStorage.setItem(CLE, JSON.stringify(P)); } catch (e) { /* tant pis */ } };
 const jour = (d = 0) => { const t = new Date(); t.setDate(t.getDate() + d); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
@@ -379,6 +380,9 @@ const FORMULAIRES = {
   connexion: () => formulaire('connexion', saisie('nom', 'Nom de voyageur', 'text', 'username') + saisie('mdp', 'Mot de passe', 'password', 'current-password'), 'Se connecter') + '<button type="button" class="lien" data-volet="secours">Mot de passe oublié</button>',
   secours: () => formulaire('secours', saisie('nom', 'Nom de voyageur', 'text', 'username') + saisie('code', 'Code de secours', 'text', 'off', "Donné à la création du compte") + saisie('mdp', 'Nouveau mot de passe', 'password', 'new-password', '8 caractères au moins'), 'Changer et me connecter')
 };
+let admins = null;
+const listeAdmins = () => admins ? admins.map(n => `<div><b>${ech(n)}</b>${n === compte.nom ? '<span>toi</span>' : `<button type="button" class="lien" data-retirer="${ech(n)}">Retirer</button>`}</div>`).join('') : '<p>Chargement…</p>';
+const majAdmins = l => { admins = l; if ($('admins')) $('admins').innerHTML = listeAdmins(); };
 function pageCompte() {
   const tete = (h, p) => `<div class="page"><div class="tete">${guide('calme', P.cape, P.coiffe)}<div><h1>${h}</h1><p>${p}</p></div></div>`;
   if (!compte.pret) return tete('Ton compte', 'Un instant, la caravane arrive…') + '</div>';
@@ -390,6 +394,7 @@ function pageCompte() {
   const faits = CHEMIN.filter(h => P.fait[h.id]).length;
   return tete(ech(compte.nom), '<span class="etat-compte"></span>') + `<div class="gains"><div><b>${faits}</b>halte${faits > 1 ? 's' : ''} sur ${CHEMIN.length}</div><div><b>${P.xp}</b>expérience</div><div><b>${P.pieces}</b>pièces d'or</div></div>
     <p style="margin:24px 0"><button type="button" class="btn doux" id="deconnexion">Se déconnecter</button></p><p class="alerte" id="alerte-compte" role="alert"></p>
+    ${compte.admin ? `<details open><summary>Administration</summary><div><p>Les administrateurs enregistrent la voix du site et peuvent en nommer d'autres.</p>${parole.studio ? '<p><a class="btn or" href="#studio">Ouvrir le studio</a></p>' : ''}<div id="admins">${listeAdmins()}</div>${formulaire('nommer', saisie('nouvel-admin', 'Nommer un administrateur', 'text', 'off', 'Le nom exact de son compte'), 'Nommer')}</div></details>` : ''}
     <details><summary>Changer mon mot de passe</summary><div>${formulaire('motdepasse', `<input type="text" name="username" autocomplete="username" value="${ech(compte.nom)}" hidden>` + saisie('mdp', 'Mot de passe actuel', 'password', 'current-password') + saisie('nouveau', 'Nouveau mot de passe', 'password', 'new-password', 'Tes autres appareils seront déconnectés'), 'Changer')}</div></details>
     <details><summary>Supprimer mon compte</summary><div><p>Ton compte et toute sa progression seront effacés définitivement.</p>${formulaire('suppression', saisie('mdp-sup', 'Mot de passe', 'password', 'current-password'), 'Supprimer mon compte', 'rouge')}</div></details></div>`;
 }
@@ -420,6 +425,7 @@ const ACTIONS = {
   async connexion(f) { await compte.connecter(f.nom, f.mdp); reprendreInvite(); },
   async secours(f) { const code = await compte.secourir(f.nom, f.code, f.mdp); auChemin(); montrerCode(code, () => { setTimeout(reprendreInvite); }); },
   async motdepasse(f) { await compte.changerMdp(f.mdp, f.nouveau); afficher(); $('alerte-compte').textContent = 'Mot de passe changé.'; },
+  async nommer(f) { majAdmins(await compte.nommer(f['nouvel-admin'], true)); $('nouvel-admin').value = ''; },
   async suppression(f) { await compte.supprimer(f['mdp-sup']); auChemin(); }
 };
 $('vue').addEventListener('submit', async ev => {
@@ -440,9 +446,9 @@ const TEXTES = {
 };
 const enregistre = t => !!parole.miennes[parole.cle(t)];
 function pageStudio() {
-  if (!parole.studio) return `<div class="page"><h1>Le studio</h1><p>Le studio s'ouvre sur le PC qui héberge le site, avec son serveur lancé.</p></div>`;
+  if (!parole.studio) return `<div class="page"><h1>Le studio</h1><p>Le studio est réservé aux administrateurs du site.</p>${compte.serveur && !compte.nom ? '<p><a class="btn" href="#compte">Se connecter</a></p>' : ''}</div>`;
   const l = TEXTES[ST.type], [ta, fr] = l[ST.i], fait = enregistre(ta), n = l.filter(x => enregistre(x[0])).length, occupe = ST.etat ? 'disabled' : '';
-  return `<div class="page studio"><h1>Le studio</h1><p>Lis chaque mot à ta façon : ta voix remplace la voix de synthèse dans tout le site, et sert de modèle pour juger les réponses.</p>
+  return `<div class="page studio"><h1>Le studio</h1><p>Lis chaque mot à ta façon : ta voix remplace la voix de synthèse dans tout le site, et sert de modèle pour juger les réponses. Tous les joueurs l'entendront.</p>
   <div class="volets">${[['mots', 'Les mots'], ['phrases', 'Les phrases']].map(([k, t]) => `<button type="button" id="st-${k}" data-st="type" data-v="${k}" aria-pressed="${ST.type === k}" ${occupe}>${t}, ${TEXTES[k].filter(x => enregistre(x[0])).length} sur ${TEXTES[k].length}</button>`).join('')}</div>
   <div class="jauge" role="progressbar" aria-label="Enregistrés" aria-valuenow="${n}" aria-valuemin="0" aria-valuemax="${l.length}"><i style="width:${n / l.length * 100}%"></i></div>
   <div class="carte prise"><p class="mot-prise"><span class="ta">${ech(ta)}</span><small>${ech(fr)}</small></p>
@@ -501,6 +507,7 @@ function afficher() {
   $('vue').innerHTML = { chemin: pageChemin, revision: pageRevision, grimoire: () => pageGrimoire(regle ? +regle[1] : 0), boutique: pageBoutique, compte: pageCompte, studio: pageStudio }[page]();
   page === 'compte' ? $('lien-compte').setAttribute('aria-current', 'page') : $('lien-compte').removeAttribute('aria-current');
   majCompte();
+  if (page === 'compte' && compte.admin) compte.admins().then(majAdmins, () => {});
   if (regle) $(h)?.scrollIntoView();
 }
 $('vue').addEventListener('click', ev => {
@@ -509,6 +516,7 @@ $('vue').addEventListener('click', ev => {
   if (b.dataset.hp) return parole.lire(b.dataset.hp);
   if (b.dataset.st) return actionStudio(b.dataset.st, b.dataset.v);
   if (b.dataset.volet) { volet = b.dataset.volet; afficher(); $('nom').focus(); return; }
+  if (b.dataset.retirer) return demander('Retirer cet administrateur ?', `<p>${ech(b.dataset.retirer)} n'aura plus accès au studio. Son compte et sa progression ne changent pas.</p>`, [['Annuler', ''], ['Retirer', 'rouge', () => { compte.nommer(b.dataset.retirer, false).then(majAdmins, e => { $('alerte-compte').textContent = e.message; }); }]]);
   if (b.id === 'deconnexion') { b.disabled = true; compte.quitter().then(() => { volet = 'connexion'; auChemin(); }, e => { b.disabled = false; $('alerte-compte').textContent = e.message; }); return; }
   if (n?.startsWith('coffre')) {
     const c = n.slice(6);
@@ -540,10 +548,18 @@ $('vue').addEventListener('input', ev => {
 });
 addEventListener('hashchange', () => { if (S) return; parole.finir(); parole.taire(); afficher(); if (!/^#regle-/.test(location.hash)) scrollTo(0, 0); });
 
+/** Voix, micro et studio disponibles : à l'arrivée, puis à chaque changement de compte. */
+async function rafraichirParole() {
+  const avant = JSON.stringify([parole.voix, parole.micro, parole.studio]);
+  await parole.demarrer();
+  if (JSON.stringify([parole.voix, parole.micro, parole.studio]) === avant) return;
+  CHEMIN = faireChemin();
+  if (!S && !document.activeElement?.closest?.('form')) afficher();
+}
+
 // Une nouvelle version de la page recharge le site : on garde la leçon en cours.
 const instantane = () => window.claude?.hot?.snapshot?.(() => ({ S }));
 const demarrer = d => { afficher(); if (d?.S?.q) { S = d.S; S.r.etat = ''; dessinerLecon(); } };
 window.claude?.hot?.ready ? window.claude.hot.ready(demarrer) : demarrer(window.claude?.hot?.data);
-parole.demarrer().then(() => { if (parole.voix) { CHEMIN = faireChemin(); if (!S && !document.activeElement?.closest?.('form')) afficher(); } });
 compte.demarrer();
 }

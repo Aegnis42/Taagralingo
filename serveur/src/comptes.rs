@@ -123,16 +123,17 @@ struct Joueur {
     hache: String,
     progression: String,
     version: i64,
+    admin: bool,
 }
 impl Joueur {
     fn etat(&self) -> Value {
-        json!({ "nom": self.nom, "version": self.version, "progression": serde_json::from_str::<Value>(&self.progression).unwrap_or_else(|_| json!({})) })
+        json!({ "nom": self.nom, "admin": self.admin, "version": self.version, "progression": serde_json::from_str::<Value>(&self.progression).unwrap_or_else(|_| json!({})) })
     }
 }
 fn joueur(l: &rusqlite::Row) -> rusqlite::Result<Joueur> {
-    Ok(Joueur { id: l.get(0)?, nom: l.get(1)?, hache: l.get(2)?, progression: l.get(3)?, version: l.get(4)? })
+    Ok(Joueur { id: l.get(0)?, nom: l.get(1)?, hache: l.get(2)?, progression: l.get(3)?, version: l.get(4)?, admin: l.get(5)? })
 }
-const COLONNES: &str = "j.id, j.nom, j.hache, j.progression, j.version";
+const COLONNES: &str = "j.id, j.nom, j.hache, j.progression, j.version, j.admin";
 
 impl Comptes {
     pub fn ouvrir(chemin: &Path) -> Result<Comptes, String> {
@@ -146,14 +147,27 @@ impl Comptes {
              CREATE TABLE IF NOT EXISTS joueurs (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, cle TEXT NOT NULL UNIQUE, nom TEXT NOT NULL,
                 hache TEXT NOT NULL, secours TEXT NOT NULL,
-                progression TEXT NOT NULL DEFAULT '{}', version INTEGER NOT NULL DEFAULT 1, cree INTEGER NOT NULL);
+                progression TEXT NOT NULL DEFAULT '{}', version INTEGER NOT NULL DEFAULT 1, cree INTEGER NOT NULL, admin INTEGER NOT NULL DEFAULT 0);
              CREATE TABLE IF NOT EXISTS sessions (
                 jeton TEXT PRIMARY KEY, joueur INTEGER NOT NULL REFERENCES joueurs(id) ON DELETE CASCADE, expire INTEGER NOT NULL);",
         )
         .map_err(|e| e.to_string())?;
+        // Bases créées avant les administrateurs.
+        let colonnes: i64 = db.query_row("SELECT COUNT(*) FROM pragma_table_info('joueurs') WHERE name = 'admin'", [], |l| l.get(0)).map_err(|e| e.to_string())?;
+        if colonnes == 0 {
+            db.execute("ALTER TABLE joueurs ADD COLUMN admin INTEGER NOT NULL DEFAULT 0", []).map_err(|e| e.to_string())?;
+        }
         db.execute("DELETE FROM sessions WHERE expire < ?1", [maintenant()]).map_err(|e| e.to_string())?;
         let leurre = hacher("leurre").map_err(|_| "aléa indisponible".to_string())?;
         Ok(Comptes { db: Mutex::new(db), essais: Mutex::new(HashMap::new()), leurre })
+    }
+
+    /// Donne le rôle à un compte qui existe déjà (premier administrateur, au lancement).
+    pub fn nommer(&self, nom: &str) -> bool {
+        self.db().execute("UPDATE joueurs SET admin = 1 WHERE cle = ?1", [nom.trim().to_lowercase()]).is_ok_and(|n| n == 1)
+    }
+    pub fn est_admin(&self, jeton: Option<&str>) -> bool {
+        self.par_session(jeton).is_ok_and(|j| j.admin)
     }
 
     fn db(&self) -> MutexGuard<'_, Connection> {
@@ -221,6 +235,8 @@ impl Comptes {
             ("POST", "/api/secours") => self.secours(corps),
             ("PUT", "/api/progression") => self.progression(jeton, corps),
             ("PUT", "/api/mot-de-passe") => self.mot_de_passe(jeton, corps),
+            ("GET", "/api/admins") => self.admins(jeton),
+            ("PUT", "/api/admins") => self.changer_admin(jeton, corps),
             ("DELETE", "/api/compte") => self.supprimer(jeton, corps),
             _ => Err(refus(404, "Adresse inconnue.")),
         };
@@ -336,6 +352,34 @@ impl Comptes {
         Ok(ok(json!({})))
     }
 
+    fn exiger_admin(&self, jeton: Option<&str>) -> Result<Joueur, Reponse> {
+        let j = self.par_session(jeton)?;
+        if j.admin { Ok(j) } else { Err(refus(403, "Réservé aux administrateurs.")) }
+    }
+
+    fn admins(&self, jeton: Option<&str>) -> Resultat {
+        self.exiger_admin(jeton)?;
+        let db = self.db();
+        let mut q = db.prepare("SELECT nom FROM joueurs WHERE admin = 1 ORDER BY cle").map_err(panne)?;
+        let noms = q.query_map([], |l| l.get(0)).and_then(Iterator::collect::<rusqlite::Result<Vec<String>>>).map_err(panne)?;
+        Ok(ok(json!({ "admins": noms })))
+    }
+
+    /// Nomme ou retire un administrateur. On ne se retire pas soi-même : il en reste toujours un.
+    fn changer_admin(&self, jeton: Option<&str>, corps: &Value) -> Resultat {
+        let moi = self.exiger_admin(jeton)?;
+        let cle = champ(corps, "nom")?.trim().to_lowercase();
+        let admin = corps["admin"].as_bool().ok_or_else(|| refus(400, "Il manque une information."))?;
+        if !admin && cle == moi.nom.to_lowercase() {
+            return Err(refus(400, "Tu ne peux pas te retirer toi-même."));
+        }
+        let n = self.db().execute("UPDATE joueurs SET admin = ?1 WHERE cle = ?2", params![admin, cle]).map_err(panne)?;
+        if n == 0 {
+            return Err(refus(404, "Aucun compte ne porte ce nom."));
+        }
+        self.admins(jeton)
+    }
+
     fn supprimer(&self, jeton: Option<&str>, corps: &Value) -> Resultat {
         let j = self.par_session(jeton)?;
         self.confirmer(&j, champ(corps, "mdp")?)?;
@@ -431,6 +475,33 @@ mod tests {
         assert_eq!(sec(&code).code, 403, "un code ne sert qu'une fois");
         assert!(nom(&j1).is_null());
         assert_eq!(connecter(&c, "Zaynabi", "lunes-jumelles").code, 200);
+    }
+
+    #[test]
+    fn administrateurs() {
+        let c = neuf();
+        let (a, _) = inscrire(&c, "Ra'Zakhar");
+        let (b, _) = inscrire(&c, "Shavari");
+        // Personne n'est admin au départ, et on ne peut pas se nommer soi-même.
+        let mettre = |j: Option<&str>, nom: &str, admin: bool| c.traiter("PUT", "/api/admins", j, &json!({ "nom": nom, "admin": admin })).code;
+        assert_eq!((mettre(Some(&a), "Ra'Zakhar", true), mettre(None, "Shavari", true)), (403, 401));
+        assert_eq!(c.traiter("GET", "/api/admins", Some(&a), &Value::Null).code, 403);
+        let r = c.traiter("POST", "/api/inscription", None, &json!({ "nom": "Ruse", "mdp": "sucre-de-lune", "admin": true, "progression": { "admin": true } }));
+        assert!(!c.est_admin(r.jeton.as_deref()));
+        assert!(!c.nommer("Inconnu") && c.nommer(" ra'zakhar ") && c.est_admin(Some(&a)) && !c.est_admin(Some(&b)) && !c.est_admin(None));
+        // Le rôle se donne et se retire avec effet immédiat.
+        assert_eq!((mettre(Some(&a), "shavari", true), c.est_admin(Some(&b))), (200, true));
+        assert_eq!((mettre(Some(&a), "Personne", true), mettre(Some(&a), "Ra'Zakhar", false)), (404, 400));
+        assert_eq!((mettre(Some(&b), "Ra'Zakhar", false), c.est_admin(Some(&a))), (200, false));
+    }
+
+    #[test]
+    fn ancienne_base() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch("CREATE TABLE joueurs (id INTEGER PRIMARY KEY AUTOINCREMENT, cle TEXT NOT NULL UNIQUE, nom TEXT NOT NULL, hache TEXT NOT NULL, secours TEXT NOT NULL,
+            progression TEXT NOT NULL DEFAULT '{}', version INTEGER NOT NULL DEFAULT 1, cree INTEGER NOT NULL);
+            INSERT INTO joueurs (cle, nom, hache, secours, cree) VALUES ('ahkari', 'Ahkari', 'x', 'y', 0);").unwrap();
+        assert!(Comptes::preparer(db).unwrap().nommer("Ahkari"));
     }
 
     #[test]

@@ -4,6 +4,8 @@
 //!   VOIE_ADRESSE          adresse d'écoute (127.0.0.1:8770 par défaut : ce PC seulement)
 //!   PORT                  donné par un hébergeur : écoute alors sur toutes les adresses
 //!   VOIE_VOIX             dossier des prises du studio (« voix » dans le projet)
+//!   VOIE_ADMINS           comptes existants à nommer administrateurs au lancement, séparés par des virgules
+//!   VOIE_PUBLIC=1         traiter les visiteurs comme venant d'Internet (tunnel, proxy)
 //!   VOIE_DONNEES          dossier de la base des comptes
 //!   VOIE_HTTPS=1          site servi derrière un proxy HTTPS (cookie « Secure »)
 //!   VOIE_SANS_NAVIGATEUR  ne pas ouvrir le navigateur au lancement
@@ -118,17 +120,17 @@ fn texte_permis(t: &str) -> bool {
     (1..=parole::TEXTE_MAX).contains(&n) && t.chars().any(char::is_alphabetic) && t.chars().all(|c| c.is_alphabetic() || " '.,!?-".contains(c))
 }
 
-fn repondre_parole(methode: &str, chemin: &str, corps: &Value, parole: &Arc<Parole>, reg: &Reglages) -> Option<(u16, Value)> {
+fn repondre_parole(methode: &str, chemin: &str, corps: &Value, parole: &Arc<Parole>, studio: bool) -> Option<(u16, Value)> {
     let erreur = |code, m: &str| Some((code, json!({ "erreur": m })));
     match chemin {
-        "/api/parole" => Some((200, parole.etat(reg.local))),
+        "/api/parole" => Some((200, parole.etat(studio))),
         "/api/parole/preparer" => {
             let p = parole.clone();
             std::thread::spawn(move || p.preparer().map_err(|e| eprintln!("Whisper : {e}")));
             Some((200, json!({})))
         }
-        // La voix du site est commune à tous : seul ce PC peut la changer.
-        "/api/studio" if !reg.local => erreur(403, "Le studio n'est ouvert que sur le PC qui héberge le site."),
+        // La voix du site est commune à tous.
+        "/api/studio" if !studio => erreur(403, "Le studio est réservé aux administrateurs."),
         "/api/studio" => {
             let texte = corps["texte"].as_str().unwrap_or("");
             let son = base64::engine::general_purpose::STANDARD.decode(corps["audio"].as_str().unwrap_or("")).unwrap_or_default();
@@ -213,13 +215,15 @@ fn repondre(mut r: Request, comptes: &Comptes, parole: &Arc<Parole>, reg: &Regla
     let json_ok = methode == "GET" || lire_entete(&r, "Content-Type").is_some_and(|t| t.starts_with("application/json"));
     if origine_permise(&r, reg) && json_ok {
         let cookie = lire_entete(&r, "Cookie").and_then(|c| c.split(';').find_map(|p| p.trim().strip_prefix("voie="))).map(str::to_string);
+        // Studio : ouvert sur le PC qui héberge le site, sinon aux administrateurs.
+        let studio = reg.local || (matches!(chemin.as_str(), "/api/parole" | "/api/studio") && comptes.est_admin(cookie.as_deref()));
         let mut lu = Vec::new();
         let max = if chemin == "/api/ecoute" || chemin == "/api/studio" { CORPS_SON } else { CORPS_MAX };
         let lecture = r.as_reader().take(max + 1).read_to_end(&mut lu);
         let donnees = if lu.is_empty() { Some(Value::Null) } else { serde_json::from_slice(&lu).ok() };
         (code, corps) = match (lecture, donnees) {
             _ if lu.len() as u64 > max => (413, json!({ "erreur": "Envoi trop volumineux." })),
-            (Ok(_), Some(d)) => if let Some(x) = repondre_parole(&methode, &chemin, &d, parole, reg) {
+            (Ok(_), Some(d)) => if let Some(x) = repondre_parole(&methode, &chemin, &d, parole, studio) {
                 x
             } else {
                 let x = comptes.traiter(&methode, &chemin, cookie.as_deref(), &d);
@@ -263,7 +267,7 @@ fn dossier_modele() -> PathBuf {
     voisin.filter(|d| d.join("config.json").exists()).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../modeles/whisper-small"))
 }
 
-/// Prises du studio : dans le projet, à côté du site, pour partir en ligne avec lui.
+/// Prises du studio : dans le projet ; en ligne, VOIE_VOIX les met dans le stockage permanent.
 fn dossier_voix(donnees: &Path) -> PathBuf {
     if let Some(d) = std::env::var_os("VOIE_VOIX") {
         return d.into();
@@ -302,8 +306,11 @@ fn lancer() -> Result<(), String> {
     let dossier = dossier_donnees();
     std::fs::create_dir_all(&dossier).map_err(|e| format!("{} : {e}", dossier.display()))?;
     let comptes = Arc::new(Comptes::ouvrir(&dossier.join("comptes.db"))?);
+    for nom in std::env::var("VOIE_ADMINS").unwrap_or_default().split(',').filter(|n| !n.trim().is_empty()) {
+        println!("Administrateur {} : {}", nom.trim(), if comptes.nommer(nom) { "nommé" } else { "aucun compte à ce nom" });
+    }
     let parole = Arc::new(Parole::new(&dossier_modele(), &dossier_voix(&dossier)));
-    let local = serveur.server_addr().to_ip().is_some_and(|a| a.ip().is_loopback());
+    let local = serveur.server_addr().to_ip().is_some_and(|a| a.ip().is_loopback()) && std::env::var_os("VOIE_PUBLIC").is_none();
     let reg = Arc::new(Reglages { local, https: std::env::var_os("VOIE_HTTPS").is_some(), limites: Mutex::default() });
 
     println!("La Voie des Lunes : {url}");

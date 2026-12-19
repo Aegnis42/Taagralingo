@@ -9,9 +9,9 @@
 !/railway.json
 !/site
 !/serveur
-!/voix
 
-# Comptes des joueurs : jamais en ligne.
+# Comptes des joueurs et prises du studio : jamais dans le dépôt.
+/voix
 /serveur/donnees
 /serveur/target
 *.db

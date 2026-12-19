@@ -4,7 +4,7 @@
 /** jeu : { lire(), poser(p), vide(), fusion(a, b), change() } */
 function creerComptes(jeu) {
   const CACHE = nom => 'voie-des-lunes:' + nom.toLowerCase();
-  const c = { pret: false, serveur: false, nom: null, version: 0, etat: 'ok' }; // etat : ok, envoi, attente, expire
+  const c = { pret: false, serveur: false, nom: null, admin: false, version: 0, etat: 'ok' }; // etat : ok, envoi, attente, expire
   let minuterie = 0, envoi = null, sale = false;
 
   async function appel(methode, chemin, corps, options) {
@@ -25,7 +25,7 @@ function creerComptes(jeu) {
   /** Le compte devient actif. Des points restés sur cet appareil sont fusionnés. */
   function entrer(d) {
     const cache = lireCache(d.nom);
-    Object.assign(c, { nom: d.nom, version: d.version, etat: 'ok' });
+    Object.assign(c, { nom: d.nom, admin: d.admin === true, version: d.version, etat: 'ok' });
     sale = !!cache?.sale;
     // Rien de neuf sur le serveur : la copie locale est la suite directe. Sinon, on réunit les deux.
     jeu.poser(!sale ? d.progression : cache.v === d.version ? cache.p : jeu.fusion(d.progression, cache.p));
@@ -33,7 +33,7 @@ function creerComptes(jeu) {
     if (sale) programmer();
     jeu.change('compte');
   }
-  function sortir() { clearTimeout(minuterie); oublierCache(c.nom); Object.assign(c, { nom: null, version: 0, etat: 'ok' }); sale = false; jeu.poser(null); jeu.change('compte'); }
+  function sortir() { clearTimeout(minuterie); oublierCache(c.nom); Object.assign(c, { nom: null, admin: false, version: 0, etat: 'ok' }); sale = false; jeu.poser(null); jeu.change('compte'); }
 
   function programmer(delai = 500) { clearTimeout(minuterie); minuterie = setTimeout(envoyer, delai); }
   function envoyer() { return envoi ??= pousser().finally(() => { envoi = null; if (sale && c.nom && c.etat !== 'expire') programmer(c.etat === 'attente' ? 10000 : 300); }); }
@@ -78,6 +78,8 @@ function creerComptes(jeu) {
       sortir();
       if (garde) try { localStorage.setItem(CACHE(nom), JSON.stringify(garde)); } catch (e) { /* tant pis */ }
     },
+    admins: () => appel('GET', 'admins').then(d => d.admins),
+    nommer: (nom, admin) => appel('PUT', 'admins', { nom, admin }).then(d => d.admins),
     changerMdp: (mdp, nouveau) => appel('PUT', 'mot-de-passe', { mdp, nouveau }),
     async supprimer(mdp) { await appel('DELETE', 'compte', { mdp }); sortir(); }
   });

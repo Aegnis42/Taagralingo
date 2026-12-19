@@ -12,7 +12,6 @@ Projet de fan, sans lien avec Bethesda Softworks.
 |---|---|
 | `site/` | Les pages : HTML, CSS et JavaScript, sans étape de construction |
 | `serveur/` | Serveur en Rust : pages, comptes (SQLite, Argon2id), voix et écoute (Whisper) |
-| `voix/` | Prises du studio, qui remplacent la voix de synthèse |
 
 ## Lancer sur son PC
 
@@ -24,11 +23,14 @@ Le site s'ouvre sur http://127.0.0.1:8770. Les exercices au micro demandent le m
 [whisper-small](https://huggingface.co/openai/whisper-small) dans `modeles/whisper-small/`
 (`config.json`, `tokenizer.json`, `model.safetensors`).
 
-Le studio d'enregistrement n'est ouvert que sur ce PC. Les nouvelles prises arrivent dans
-`voix/` ; un `git push` les met en ligne.
+Le studio, où l'on enregistre la voix du site, est ouvert sur ce PC. En ligne, il est réservé
+aux comptes administrateurs.
 
 ## Hébergement
 
-Le `Dockerfile` construit une image complète. Les comptes sont dans `/donnees` : il faut y
-brancher un volume, sinon ils disparaissent à chaque mise à jour. Les réglages possibles sont
+Le `Dockerfile` construit une image complète. Les comptes et les prises du studio sont dans
+`/donnees` : il faut y brancher un volume, sinon ils disparaissent à chaque mise à jour.
+
+Pour le premier administrateur : créer son compte sur le site, lancer une fois le serveur avec
+`VOIE_ADMINS=son-nom`, puis retirer la variable. Il nomme ensuite les autres depuis sa page de compte. Les réglages possibles sont
 décrits en tête de `serveur/src/main.rs`.
