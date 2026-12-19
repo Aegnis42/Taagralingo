@@ -140,14 +140,16 @@ td{padding:6px 24px 6px 0;vertical-align:top}table{border-collapse:collapse}
 .page>.enchainer{display:flex;margin-top:8px}
 
 /* Apparence */
-.apparence{display:grid;grid-template-columns:minmax(220px,340px) minmax(0,1fr);gap:40px;align-items:start;max-width:1100px}
+.apparence{display:grid;grid-template-columns:minmax(240px,400px) minmax(0,1fr);gap:40px;align-items:start;max-width:1100px}
 .portrait{position:sticky;top:84px;display:grid;justify-items:center;gap:16px;padding:20px 20px 24px;border:1px solid var(--filet2);background:radial-gradient(circle at 50% 38%,#2a4a5a,#10191f 70%)}.portrait .guide{width:100%}
-.apparence h1{margin-bottom:18px}.apparence h3{margin:28px 0 12px}.apparence .volets{max-width:360px}
-.options{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.apparence h1{margin-bottom:18px}.apparence h3{margin:28px 0 12px}
+.options{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:10px}
 .options button{display:grid;justify-items:center;align-content:end;gap:6px;min-height:44px;padding:8px 4px;border:1px solid var(--filet2);background:var(--pierre);font-size:16px;line-height:1.15;overflow:hidden}
 .options button:hover:not(:disabled){border-color:var(--gris)}.options [aria-pressed=true]{border-color:var(--or);box-shadow:inset 0 0 0 1px var(--or);background:#241f14}
 .options button:disabled{color:var(--gris);cursor:default}.options button:disabled .guide{filter:brightness(.25)}
-.options .guide{width:86px;display:block}.teintes button{grid-auto-flow:column;align-content:center;justify-content:center;align-items:center}.teintes i{width:24px;height:24px;border-radius:50%}
+.options .guide{width:104px;display:block}.options .guide,.etal .guide,.rangs .guide{background:radial-gradient(circle at 50% 45%,#335566,#14202700 72%)}.options .vide{width:44px;height:44px;margin:38px 0;border:2px solid var(--filet2);transform:rotate(45deg) scale(.7)}.options .prix{display:flex;justify-content:center;align-items:center;gap:4px;margin-top:3px;color:var(--or)}.prix .ico{width:16px}
+.portrait p{text-align:center}.portrait .actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.volets.rayons{display:flex;margin:22px 0;max-width:none;overflow-x:auto;scrollbar-width:thin}.rayons button{flex:1 0 auto;padding-inline:14px}
+.teintes button{grid-auto-flow:column;align-content:center;justify-content:center;align-items:center}.teintes i{width:24px;height:24px;border-radius:50%}
 
 /* Leçon */
 #lecon{position:fixed;inset:0;z-index:20;display:grid;grid-template-rows:auto 1fr auto;background:radial-gradient(ellipse 90% 60% at 50% 0,#17303c,#0000 75%),var(--nuit)}
