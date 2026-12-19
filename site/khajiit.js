@@ -2,7 +2,7 @@
 // Images : images/g (grandes) et images/v (vignettes), même cadre pour tous les calques.
 
 /** À augmenter quand des images changent : les navigateurs les gardent un an. */
-const VERSION_IMAGES = 2;
+const VERSION_IMAGES = 3;
 const GENRES = { homme: 'Homme', femme: 'Femme' };
 /** Têtes de l'homme : [nom, début du nom des images]. Les coiffures sont peintes pour la première, puis posées sur les autres (voir .t-… dans style.css). */
 const TETES = { classique: ['Classique', 'h'], elance: ['Élancé', 'e'], lynx: ['Lynx', 'l'], fauve: ['Fauve', 'p'], ancien: ['Ancien', 'a'] };
@@ -27,7 +27,7 @@ const TEINTES_POIL = [
   ['05', 'Châtain', '#362118', '#543a2e', '#856252'], ['02', 'Auburn', '#341d14', '#4c2f22', '#7f5543'], ['10', 'Acajou', '#341c12', '#4f3022', '#865944'], ['15', 'Roux', '#432417', '#683f2d', '#9f6b52'],
   ['08', 'Noisette', '#472d21', '#69493a', '#987260'], ['18', 'Blond cendré', '#614132', '#8c6a59', '#c6a491'], ['17', 'Argent', '#6b544b', '#9a837a', '#d4bdb4'], ['03', 'Neige', '#6b544b', '#9e867d', '#d7c0b6'], ['11', 'Blanc', '#775e54', '#a58d82', '#dac3b9']
 ];
-/** Coiffures de l'homme : [numéro, nom, prix, rayon]. Prix 0 : offerte à tous. Celles de la femme restent à dessiner. */
+/** Coiffures de l'homme : [numéro, nom, prix, rayon]. Prix 0 : offerte à tous. */
 const COUPES = [
   ['B14', 'En arrière', 0, 'courtes'], ['B01', 'Vent de dune', 0, 'courtes'], ['B04', 'Crête', 0, 'courtes'], ['A14', 'Toupet noué', 30, 'courtes'], ['B02', 'Coiffée lisse', 50, 'courtes'], ['B03', 'Mèche de côté', 50, 'courtes'],
   ['B18', "Mèche d'aube", 50, 'courtes'], ['A08', 'Chignon ébouriffé', 50, 'courtes'], ['B08', 'Boucles sages', 60, 'courtes'], ['B12', 'Raie du marchand', 60, 'courtes'], ['A03', 'Houppe de neige', 60, 'courtes'], ['B07', 'Frange du voleur', 70, 'courtes'],
@@ -37,7 +37,22 @@ const COUPES = [
   ['A18', "Perles d'os", 120, 'tressees'], ['A12', 'Nattes du mercenaire', 130, 'tressees'], ['A10', 'Natte du chef', 140, 'tressees'], ['A13', 'Perles de cuivre', 150, 'tressees'], ['A06', "Maître d'armes", 160, 'tressees'], ['A11', 'Passeur des sables', 170, 'tressees'],
   ['B17', 'Nattes du noble', 200, 'tressees'], ['A17', 'Seigneur des lunes', 250, 'tressees']
 ];
-const RAYONS = { courtes: 'Courtes', longues: 'Longues', tressees: 'Tressées' };
+/** Coiffures de la femme, même forme ; l'image est le numéro sans son F. Le choix est gardé à part de celui de l'homme (champ « coiffe »). */
+const COUPES_FEMME = [
+  ['FB14', 'Mèche au vent', 0, 'courtes'], ['FB04', 'Courte ébouriffée', 0, 'courtes'], ['FA17', 'Bandeau tressé', 0, 'courtes'], ['FA12', 'Mèches du couchant', 60, 'courtes'], ['FA04', 'Deux fines nattes', 90, 'courtes'], ['FA07', 'Frange rebelle', 110, 'courtes'],
+  ['FB02', 'Chignon bas', 70, 'attachees'], ['FA14', 'Chignon bouclé', 70, 'attachees'], ['FB08', 'Chignon de la marchande', 80, 'attachees'], ['FB12', 'Couronne tressée', 90, 'attachees'], ['FA16', 'Queue de la chasseuse', 100, 'attachees'],
+  ['FA02', 'Chignon aux nattes', 100, 'attachees'], ['FA10', 'Chignon de la danseuse', 110, 'attachees'], ['FA08', 'Queue haute', 120, 'attachees'], ['FB15', 'Ruban de soie', 130, 'attachees'],
+  ['FB18', 'Vagues et tresse', 0, 'longues'], ['FB01', 'Longue ondulée', 0, 'longues'], ['FB06', 'Longue sage', 0, 'longues'], ['FA06', 'Frange droite', 90, 'longues'], ['FB09', 'Demi-chignon', 90, 'longues'], ['FB07', 'Boucles de la nomade', 130, 'longues'],
+  ['FA18', 'Boucles couronnées', 140, 'longues'], ['FA15', 'Cascade de cuivre', 150, 'longues'], ['FA11', 'Torsade de neige', 160, 'longues'], ['FA01', 'Grandes boucles nattées', 170, 'longues'], ['FB17', 'Dame des lunes', 200, 'longues'],
+  ['FB11', 'Deux nattes', 0, 'tressees'], ['FB03', 'Natte de côté', 70, 'tressees'], ['FB16', 'Nattes de la guerrière', 120, 'tressees'], ['FA03', 'Grande natte de côté', 130, 'tressees'], ['FB13', "Tresses aux perles d'os", 150, 'tressees'],
+  ['FA09', 'Cent nattes', 150, 'tressees'], ['FB05', 'Perles de cuivre', 160, 'tressees'], ['FB10', 'Cordes du désert', 170, 'tressees'], ['FA13', 'Chamane des sables', 190, 'tressees'], ['FA05', 'Reine des dunes', 250, 'tressees']
+];
+const TOUTES_COUPES = [...COUPES, ...COUPES_FEMME];
+const lesCoupes = genre => genre === 'femme' ? COUPES_FEMME : COUPES;
+/** Le champ où la coiffure de ce genre est gardée. */
+const champCoupe = genre => genre === 'femme' ? 'coiffe' : 'coupe';
+const RAYONS = { courtes: 'Courtes', attachees: 'Attachées', longues: 'Longues', tressees: 'Tressées' };
+const lesRayons = genre => Object.fromEntries(Object.entries(RAYONS).filter(([r]) => lesCoupes(genre).some(c => c[3] === r)));
 
 /** Choix faits avec l'ancien personnage, et ce qui leur ressemble le plus. */
 const ANCIENS = {
@@ -49,14 +64,15 @@ function apparence(a) {
   a = a || {};
   const lire = (champ, liste, defaut) => { const v = Object.hasOwn(ANCIENS[champ] || {}, a[champ]) ? ANCIENS[champ][a[champ]] : a[champ]; return v === '' || (typeof v === 'string' && Object.hasOwn(liste, v)) ? v : defaut; };
   const parNumero = l => Object.fromEntries(l.map(c => [c[0], c]));
-  return { genre: a.genre === 'femme' || a.genre === 'homme' ? a.genre : '', pelage: lire('pelage', PELAGES, '') || 'roux', yeux: lire('yeux', YEUX, '') || 'ambre', tete: typeof a.tete === 'string' && Object.hasOwn(TETES, a.tete) ? a.tete : 'classique', coupe: lire('coupe', parNumero(COUPES), 'B14'), teinte: lire('teinte', parNumero(TEINTES_POIL), '') };
+  return { genre: a.genre === 'femme' || a.genre === 'homme' ? a.genre : '', pelage: lire('pelage', PELAGES, '') || 'roux', yeux: lire('yeux', YEUX, '') || 'ambre', tete: typeof a.tete === 'string' && Object.hasOwn(TETES, a.tete) ? a.tete : 'classique', coupe: lire('coupe', parNumero(COUPES), 'B14'), coiffe: lire('coiffe', parNumero(COUPES_FEMME), 'FB18'), teinte: lire('teinte', parNumero(TEINTES_POIL), '') };
 }
 /** Le pelage tel qu'il est peint sur cette tête : [nom, image]. */
 const lePelage = p => p.tete === 'classique' || p.genre === 'femme' ? PELAGES[p.pelage] : PELAGES[p.pelage].slice(2);
 /** Le personnage. humeur : calme, joie ou triste ; petit : vignette cadrée sur la tête. */
 function guide(humeur = 'calme', a = {}, petit = false) {
-  const p = apparence(a), femme = p.genre === 'femme', [nom, n] = lePelage(p), coupe = !femme && p.coupe, autre = !femme && p.tete !== 'classique', debut = (lesTetes(p.genre)[p.tete] || TETES_FEMME.classique)[1];
+  const p = apparence(a), femme = p.genre === 'femme', [nom, n] = lePelage(p), coupe = p[champCoupe(p.genre)], debut = (lesTetes(p.genre)[p.tete] || TETES_FEMME.classique)[1];
+  const oreilles = femme ? p.tete === 'fauve' : p.tete !== 'classique'; // ailleurs, la coiffure laisse déjà la place aux oreilles
   const calque = (f, c = '') => `<img${c} src="images/${petit ? 'v' : 'g'}/${f}.webp?v=${VERSION_IMAGES}" alt="" draggable="false"${petit ? ' loading="lazy"' : ''}>`;
-  const cheveux = coupe ? calque(`h-coupe-${coupe}-${p.teinte || PELAGES[p.pelage][1]}`, ` class="t-${p.tete}"`) + (autre ? calque(`${debut}-oreilles-${n}`) : '') : '';
+  const cheveux = coupe ? calque(`${femme ? 'f' : 'h'}-coupe-${coupe.slice(-3)}-${p.teinte || PELAGES[p.pelage][1]}`, ` class="${femme ? 'tf' : 't'}-${p.tete}"`) + (oreilles ? calque(`${debut}-oreilles-${n}`) : '') : '';
   return `<span class="guide ${humeur}${petit ? ' petit' : ''}" role="img" aria-label="Khajiit, ${femme ? 'femme' : 'homme'}, ${nom.toLowerCase()}${humeur === 'joie' ? ', heureux de toi' : humeur === 'triste' ? ', déçu avec toi' : ''}"><span>${calque(`${debut}-pelage-${n}`)}${calque(`${debut}-yeux-${p.yeux}`)}${cheveux}</span></span>`;
 }
