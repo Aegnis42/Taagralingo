@@ -195,7 +195,9 @@ fn repondre(mut r: Request, comptes: &Comptes, parole: &Arc<Parole>, reg: &Regla
         }
         let trouve = FICHIERS.iter().find(|f| f.0 == chemin && (methode == "GET" || methode == "HEAD"));
         let (code, genre, texte) = trouve.map_or((404, "text/plain", "Page introuvable."), |f| (200, f.1, f.2));
-        let mut rep = Response::from_string(texte).with_status_code(code);
+        // Longueur annoncée, jamais de découpage : l'hébergeur ne compresse que les réponses dont il connaît la taille,
+        // et les leçons pèsent près de 200 ko.
+        let mut rep = Response::from_string(texte).with_status_code(code).with_chunked_threshold(usize::MAX);
         rep.add_header(entete("Content-Type", &format!("{genre}; charset=utf-8")));
         rep.add_header(entete("Cache-Control", "no-cache"));
         commun.into_iter().for_each(|h| rep.add_header(h));
