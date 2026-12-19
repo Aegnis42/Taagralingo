@@ -46,6 +46,9 @@ const FICHIERS: [(&str, &str, &str); 9] = [
     ("/app.js", "text/javascript", include_str!("../../site/app.js")),
 ];
 
+/// Le personnage peint, rangé par adresse (voir build.rs).
+static IMAGES: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/images.rs"));
+
 const CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; \
 font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
@@ -179,6 +182,17 @@ fn repondre(mut r: Request, comptes: &Comptes, parole: &Arc<Parole>, reg: &Regla
     let commun = [entete("X-Content-Type-Options", "nosniff"), entete("Referrer-Policy", "no-referrer"), entete("Content-Security-Policy", CSP)];
 
     if !chemin.starts_with("/api/") {
+        if let Ok(i) = IMAGES.binary_search_by_key(&chemin.as_str(), |x| x.0) {
+            if methode == "GET" || methode == "HEAD" {
+                // L'adresse porte un numéro de version : le navigateur peut la garder.
+                let mut rep = Response::from_data(IMAGES[i].1);
+                rep.add_header(entete("Content-Type", "image/webp"));
+                rep.add_header(entete("Cache-Control", "public, max-age=31536000, immutable"));
+                commun.into_iter().for_each(|h| rep.add_header(h));
+                let _ = r.respond(rep);
+                return;
+            }
+        }
         let trouve = FICHIERS.iter().find(|f| f.0 == chemin && (methode == "GET" || methode == "HEAD"));
         let (code, genre, texte) = trouve.map_or((404, "text/plain", "Page introuvable."), |f| (200, f.1, f.2));
         let mut rep = Response::from_string(texte).with_status_code(code);

@@ -13,27 +13,23 @@ function nettoyer(d) {
   const o = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {}, n = (x, defaut = 0) => Number.isFinite(x) ? Math.max(0, Math.round(x)) : defaut;
   const nombres = x => Object.fromEntries(Object.entries(o(x)).filter(([, v]) => Number.isFinite(v)));
   d = o(d);
-  const achats = [...ETAL.filter(e => !e[2]).map(e => e[0]), ...(Array.isArray(d.achats) ? d.achats : []).filter(x => ETAL.some(e => e[0] === x))];
-  return { fait: nombres(d.fait), coffres: nombres(d.coffres), jours: nombres(d.jours), rates: nombres(d.rates), pieces: n(d.pieces), xp: n(d.xp), but: [15, 30, 60].includes(d.but) ? d.but : 30,
-    discret: d.discret === true, genre: Object.hasOwn(GENRES, d.genre) ? d.genre : '', pelage: Object.hasOwn(PELAGES, d.pelage) ? d.pelage : 'roux', yeux: Object.hasOwn(YEUX, d.yeux) ? d.yeux : 'ambre', coupe: Object.hasOwn(COUPES, d.coupe) ? d.coupe : 'arriere',
+  const eus = [...new Set(Array.isArray(d.achats) ? d.achats : [])], achats = [...COUPES.filter(e => !e[2]).map(e => e[0]), ...eus.filter(x => COUPES.some(e => e[0] === x))];
+  const rendu = eus.reduce((t, x) => t + (Object.hasOwn(REPRIS, x) ? REPRIS[x] : 0), 0), allure = apparence(d);
+  if (allure.coupe && !achats.includes(allure.coupe)) allure.coupe = 'B14';
+  return { fait: nombres(d.fait), coffres: nombres(d.coffres), jours: nombres(d.jours), rates: nombres(d.rates), pieces: n(d.pieces) + rendu, rendu: n(d.rendu) + rendu, xp: n(d.xp), but: [15, 30, 60].includes(d.but) ? d.but : 30,
+    discret: d.discret === true, ...allure,
     son: d.son !== false, micro: d.micro !== false, achats: [...new Set(achats)], atouts: ATOUTS.map(a => a[0]).filter(x => Array.isArray(d.atouts) && d.atouts.includes(x)),
-    total: nombres(d.total), succes: nombres(d.succes), quetes: Object.fromEntries(Object.entries(nombres(d.quetes)).filter(([k]) => k.startsWith(jour()))), auj: { ...nombres(d.auj), d: typeof d.auj?.d === 'string' ? d.auj.d : '' }, cape: COULEURS[d.cape] && achats.includes(d.cape) ? d.cape : 'grenat', ...Object.fromEntries(PORTES.map(t => [t, ETAL.some(e => e[0] === d[t] && e[3] === t) && achats.includes(d[t]) ? d[t] : ''])) };
+    total: nombres(d.total), succes: nombres(d.succes), quetes: Object.fromEntries(Object.entries(nombres(d.quetes)).filter(([k]) => k.startsWith(jour()))), auj: { ...nombres(d.auj), d: typeof d.auj?.d === 'string' ? d.auj.d : '' } };
 }
 /** Réunit deux progressions (deux appareils) sans rien perdre de ce qui est acquis. */
 function fusion(a, b) {
   a = nettoyer(a); b = nettoyer(b);
   const max = (x, y) => { const r = { ...x }; for (const k in y) r[k] = Math.max(r[k] || 0, y[k]); return r; };
-  return { ...a, fait: max(a.fait, b.fait), coffres: max(a.coffres, b.coffres), jours: max(a.jours, b.jours), rates: max(a.rates, b.rates), pieces: Math.max(a.pieces, b.pieces), xp: Math.max(a.xp, b.xp), atouts: ATOUTS.map(x => x[0]).filter(x => a.atouts.includes(x) || b.atouts.includes(x)),
-    total: max(a.total, b.total), succes: max(a.succes, b.succes), quetes: max(a.quetes, b.quetes), auj: a.auj.d === b.auj.d ? { ...max(a.auj, b.auj), d: a.auj.d } : a.auj.d > b.auj.d ? a.auj : b.auj, achats: [...new Set([...a.achats, ...b.achats])], but: b.but, son: b.son, micro: b.micro, cape: b.cape, ...Object.fromEntries(PORTES.map(t => [t, b[t]])), discret: b.discret, ...(b.genre ? { genre: b.genre, pelage: b.pelage, yeux: b.yeux, coupe: b.coupe } : {}) };
+  return { ...a, fait: max(a.fait, b.fait), coffres: max(a.coffres, b.coffres), jours: max(a.jours, b.jours), rates: max(a.rates, b.rates), pieces: Math.max(a.pieces, b.pieces), rendu: Math.max(a.rendu, b.rendu), xp: Math.max(a.xp, b.xp), atouts: ATOUTS.map(x => x[0]).filter(x => a.atouts.includes(x) || b.atouts.includes(x)),
+    total: max(a.total, b.total), succes: max(a.succes, b.succes), quetes: max(a.quetes, b.quetes), auj: a.auj.d === b.auj.d ? { ...max(a.auj, b.auj), d: a.auj.d } : a.auj.d > b.auj.d ? a.auj : b.auj, achats: [...new Set([...a.achats, ...b.achats])], but: b.but, son: b.son, micro: b.micro, discret: b.discret, ...(b.genre ? { genre: b.genre, pelage: b.pelage, yeux: b.yeux, coupe: b.coupe, teinte: b.teinte } : {}) };
 }
-/** Ce qui se porte et se retire. */
-const PORTES = ['coiffe', ...Object.keys(EMPLACEMENTS)];
-/** Le marchand : [id, nom, prix, où ça se porte]. Prix 0 : offert à tous. */
-const ETAL = [['grenat', 'Cape grenat', 0, 'cape'], ['bure', 'Cape de bure', 0, 'cape'], ['turquoise', "Cape de l'oasis", 40, 'cape'], ['safran', 'Cape de safran', 70, 'cape'], ['nuit', 'Cape de nuit', 100, 'cape'], ['ombre', "Cape d'ombre", 150, 'cape'], ['ecailles', "Cape d'écailles", 200, 'cape'], ['royale', 'Cape royale', 300, 'cape'], ['bandeau', 'Bandeau rouge', 30, 'coiffe'], ['fleurs', 'Couronne de fleurs', 50, 'coiffe'], ['turban', 'Turban du caravanier', 60, 'coiffe'], ['sorcier', 'Chapeau de mage', 120, 'coiffe'], ['capuche', 'Capuche du voleur', 140, 'coiffe'], ['casque', 'Casque à cornes', 180, 'coiffe'], ['couronne', 'Couronne des dunes', 250, 'coiffe'],
-  ['anneaux', "Anneaux d'or", 0, 'oreilles'], ['pendants', 'Pendants turquoise', 50, 'oreilles'], ['plumes', 'Plumes de faucon', 70, 'oreilles'], ['chainette', 'Chaînette au nez', 110, 'oreilles'],
-  ['septum', 'Anneau au nez', 40, 'visage'], ['cacheoeil', 'Cache-œil', 90, 'visage'], ['foulard', 'Foulard de bandit', 100, 'visage'], ['lunettes', 'Lunettes de savant', 120, 'visage'],
-  ['cicatrices', 'Cicatrices', 0, 'marques'], ['peinture', 'Peinture de guerre', 40, 'marques'], ['tatouage', 'Tatouage des lunes', 130, 'marques'],
-  ['agrafe', 'Agrafe de lune', 0, 'cou'], ['crocs', 'Collier de crocs', 60, 'cou'], ['perles', 'Perles de voyage', 80, 'cou'], ['amulette', 'Amulette de Mara', 160, 'cou']];
+/** Habits de l'ancien personnage, repris par le marchand : leur prix est rendu une fois, à la lecture. */
+const REPRIS = { turquoise: 40, safran: 70, nuit: 100, ombre: 150, ecailles: 200, royale: 300, bandeau: 30, fleurs: 50, turban: 60, sorcier: 120, capuche: 140, casque: 180, couronne: 250, pendants: 50, plumes: 70, chainette: 110, septum: 40, cacheoeil: 90, foulard: 100, lunettes: 120, peinture: 40, tatouage: 130, crocs: 60, perles: 80, amulette: 160 };
 /** Atouts : [id, branche, nom, effet]. Le second de chaque branche demande le premier. Un point par niveau gagné. */
 const ATOUTS = [['vigueur', 'Corps', 'Vigueur', 'Une vie de plus à chaque leçon'], ['ours', 'Corps', "Cœur d'ours", 'Encore une vie de plus'],
   ['flair', 'Esprit', 'Flair', 'Une fois par leçon, écarte des mauvaises réponses'], ['elan', 'Esprit', 'Élan', "Double l'expérience des enchaînements"],
@@ -86,7 +82,7 @@ const SUCCES = [['pas', 'Premiers pas', 'Termine une leçon', () => Object.keys(
   ['trois', 'Trois nuits', 'Joue 3 jours de suite', () => serie() >= 3], ['sept', 'Sept nuits', 'Joue 7 jours de suite', () => serie() >= 7], ['lune', 'Une lune entière', 'Joue 30 jours de suite', () => serie() >= 30],
   ['voix', 'Voix du désert', 'Prononce 10 fois juste au micro', () => P.total.voix >= 10], ['quetes', 'Parole tenue', 'Accomplis 10 quêtes', () => P.total.quetes >= 10],
   ['podium', 'Sur le podium', 'Entre dans les 3 premiers de la semaine, à 3 joueurs au moins', () => classe?.moi?.rang <= 3 && classe.nombre >= 3],
-  ['niveau', 'Griffe confirmée', 'Atteins le niveau 10', () => niveau().n >= 10], ['garde', 'Garde-robe', 'Achète 5 objets', () => ETAL.filter(x => x[2] && P.achats.includes(x[0])).length >= 5]];
+  ['niveau', 'Griffe confirmée', 'Atteins le niveau 10', () => niveau().n >= 10], ['garde', 'Garde-robe', 'Achète 5 coiffures', () => COUPES.filter(x => x[2] && P.achats.includes(x[0])).length >= 5]];
 let classe = null; // dernier classement reçu
 /** Bandeau à la manière du jeu, un à la fois. */
 const file = [];
@@ -463,7 +459,7 @@ function pageChemin() {
     <div class="carte"><h3>${serie()} jour${serie() > 1 ? 's' : ''} de suite</h3><div class="jours">${sem}</div></div>${parole.studio ? `<div class="carte"><h3>La voix du site</h3><p>${TEXTES.mots.filter(x => enregistre(x[0])).length} mots sur ${TEXTES.mots.length} enregistrés.</p><p style="margin-top:14px"><a class="btn doux" href="#studio">Ouvrir le studio</a></p></div>` : ''}${compte.serveur && !compte.nom ? '<div class="carte"><h3>Garde ta progression</h3><p>Un compte l\'enregistre et te suit sur chaque appareil.</p><p style="margin-top:14px"><a class="btn doux" href="#compte">Créer un compte</a></p></div>' : ''}</div>`;
 }
 // ───────── Classement de la semaine ─────────
-const ligneClasse = (j, portrait) => `<div class="rang-ligne ${j.moi ? 'moi' : ''}"><b>${j.rang}</b>${portrait ? guide('calme', j.allure) : ''}<span>${ech(j.nom)}${portrait ? `<small>Niveau ${niveau(Math.min(1e7, Number(j.xp) || 0)).n}</small>` : ''}</span><strong>${j.points}</strong></div>`;
+const ligneClasse = (j, portrait) => `<div class="rang-ligne ${j.moi ? 'moi' : ''}"><b>${j.rang}</b>${portrait ? guide('calme', j.allure, true) : ''}<span>${ech(j.nom)}${portrait ? `<small>Niveau ${niveau(Math.min(1e7, Number(j.xp) || 0)).n}</small>` : ''}</span><strong>${j.points}</strong></div>`;
 const classeCourt = () => !classe ? '<p class="sens">Chargement…</p>' : classe.erreur ? '<p class="sens">Classement indisponible pour le moment.</p>' : classe.joueurs.length ? classe.joueurs.slice(0, 3).map(j => ligneClasse(j)).join('') + (classe.moi?.rang > 3 ? ligneClasse(classe.moi) : '') : '<p>Personne n\'a encore joué cette semaine. La première place est libre.</p>';
 function classeLong() {
   if (!classe || classe.erreur || !classe.joueurs.length) return classeCourt();
@@ -487,28 +483,22 @@ function pageClassement() {
 }
 
 // ───────── Apparence ─────────
-let onglet = 'corps', rayon = 'cape', essai = null; // essai : objet pas encore acheté, montré sur le portrait
-const ONGLETS = { corps: 'Corps', coupe: 'Coiffure', tenue: 'Tenue', bijoux: 'Accessoires' };
-const RAYONS = { cape: 'Capes', coiffe: 'Couvre-chefs', ...EMPLACEMENTS };
-const rayonsDe = o => o === 'tenue' ? ['cape', 'coiffe'] : Object.keys(EMPLACEMENTS);
+let onglet = 'corps', rayon = 'courtes', essai = null; // essai : coiffure pas encore achetée, montrée sur le portrait
+const ONGLETS = { corps: 'Corps', coupe: 'Coiffure' };
 const volets = (l, choisi, data, nom) => `<div class="volets rayons" role="group" aria-label="${nom}">${Object.entries(l).map(([k, t]) => `<button type="button" id="${data}-${k}" data-${data}="${k}" aria-pressed="${choisi === k}">${t}</button>`).join('')}</div>`;
-/** Vignette cadrée sur ce qu'on choisit. */
-const CADRES = { tete: '40 -18 320 400', coiffe: '40 -18 320 400', oreilles: '60 10 280 350', visage: '85 120 230 287', marques: '85 120 230 287', cou: '85 220 210 262' };
-const cadrer = (svg, zone) => CADRES[zone] ? svg.replace('0 -18 400 500', CADRES[zone]) : svg;
-/** Le Khajiit avec un objet en main, sans ce qui le cacherait. */
-const montrer = (type, id) => cadrer(guide('calme', { ...P, [type]: id, ...(type === 'cape' || type === 'marques' || type === 'oreilles' ? { coiffe: '' } : {}), ...(type === 'marques' ? { visage: '' } : {}) }), type);
+const oeil = (a, b) => `<i style="background:radial-gradient(circle,#0c0705 22%,${a} 26%,${b} 70%)"></i>`;
 function pageApparence() {
-  const n = niveau().n, g = P.genre || 'homme', nu = { ...P, genre: g, coiffe: '' }, e = essai && ETAL.find(x => x[0] === essai);
-  const choix = (champ, id, contenu, nom, ferme) => `<button type="button" id="ap-${champ}-${id}" data-ap="${champ}" data-v="${id}" aria-pressed="${essai ? essai === id : (P[champ] || (champ === 'genre' ? 'homme' : '')) === id}" ${ferme ? 'disabled' : ''}>${contenu}<span>${nom}</span></button>`;
-  const garnir = type => `<h3>${RAYONS[type]}</h3><div class="options">${type === 'cape' ? '' : choix(type, '', '<i class="vide"></i>', 'Aucun')}${ETAL.filter(x => x[3] === type).map(([id, nom, prix]) => choix(type, id, montrer(type, id), P.achats.includes(id) ? nom : `${nom} <b class="prix">${ico('piece')}${prix}</b>`)).join('')}</div>`;
+  const g = P.genre || 'homme', moi = { ...P, genre: g }, e = essai && COUPES.find(x => x[0] === essai);
+  const choix = (champ, id, contenu, nom) => `<button type="button" id="ap-${champ}-${id}" data-ap="${champ}" data-v="${id}" aria-pressed="${(champ === 'coupe' && essai ? essai : moi[champ]) === id}">${contenu}<span>${nom}</span></button>`;
   const corps = {
-    corps: () => `<h3>Genre</h3><div class="options">${Object.entries(GENRES).map(([k, t]) => choix('genre', k, guide('calme', { ...nu, genre: k }), t)).join('')}</div>
-    <h3>Yeux</h3><div class="options teintes">${Object.entries(YEUX).map(([k, y]) => choix('yeux', k, `<i style="background:radial-gradient(circle,#0c0705 22%,${y[1]} 26%,${y[2]} 70%)"></i>${y[3] ? `<i style="background:radial-gradient(circle,#0c0705 22%,${y[3]} 26%,${y[4]} 70%)"></i>` : ''}`, y[0])).join('')}</div>
-    <h3>Pelage</h3><div class="options">${Object.entries(PELAGES).map(([k, p]) => choix('pelage', k, cadrer(guide('calme', { ...nu, pelage: k }), 'tete'), p.niveau > n ? `Niveau ${p.niveau}` : p.nom, p.niveau > n)).join('')}</div>`,
-    coupe: () => `<h3>Coiffure</h3><div class="options">${Object.entries(COUPES).map(([k, t]) => choix('coupe', k, cadrer(guide('calme', { ...nu, coupe: k }), 'tete'), t)).join('')}</div><p class="sens">Certains couvre-chefs cachent une partie de la coiffure.</p>`,
-    tenue: () => rayonsDe('tenue').map(garnir).join(''), bijoux: () => rayonsDe('bijoux').map(garnir).join('')
+    corps: () => `<h3>Genre</h3><div class="options">${Object.entries(GENRES).map(([k, t]) => choix('genre', k, guide('calme', { ...moi, genre: k }, true), t)).join('')}</div>
+    <h3>Yeux</h3><div class="options teintes">${Object.entries(YEUX).map(([k, y]) => choix('yeux', k, oeil(y[1], y[2]) + (y[3] ? oeil(y[3], y[4]) : ''), y[0])).join('')}</div>
+    <h3>Pelage</h3><div class="options">${Object.entries(PELAGES).map(([k, p]) => choix('pelage', k, guide('calme', { ...moi, pelage: k }, true), p[0])).join('')}</div>`,
+    coupe: () => g === 'femme' ? '<h3>Coiffures</h3><p>Les coiffures de la femme sont encore chez le peintre. En attendant, son pelage et ses yeux se choisissent dans « Corps ».</p>'
+      : `<h3>Couleur</h3><div class="options teintes">${choix('teinte', '', '', 'Comme le pelage')}${TEINTES_POIL.map(([k, nom, f, b, c]) => choix('teinte', k, `<i style="background:linear-gradient(135deg,${c},${b} 55%,${f})"></i>`, nom)).join('')}</div>
+    ${Object.entries(RAYONS).map(([r, titre], i) => `<h3>${titre}</h3><div class="options">${i ? '' : choix('coupe', '', guide('calme', { ...moi, coupe: '' }, true), 'Poil ras')}${COUPES.filter(x => x[3] === r).map(([id, nom, prix]) => choix('coupe', id, guide('calme', { ...moi, coupe: id }, true), P.achats.includes(id) ? nom : `${nom} <b class="prix">${ico('piece')}${prix}</b>`)).join('')}</div>`).join('')}`
   }[onglet]();
-  return `<div class="page apparence"><div class="portrait">${guide('calme', { ...P, genre: g, ...(e ? { [e[3]]: e[0] } : {}) })}${e
+  return `<div class="page apparence"><div class="portrait">${guide('calme', { ...moi, ...(e ? { coupe: e[0] } : {}) })}${e
     ? `<p>${P.pieces < e[2] ? `Il te manque ${e[2] - P.pieces} pièce${e[2] - P.pieces > 1 ? 's' : ''} d'or pour l'acheter.` : `Tu as ${P.pieces} pièces d'or.`}</p><div class="actions"><button type="button" class="btn or" id="ap-acheter" data-achat="${e[0]}" ${P.pieces < e[2] ? 'disabled' : ''}>Acheter ${ico('piece')}${e[2]}</button><button type="button" class="btn doux" id="ap-reposer" data-ap="reposer">Reposer</button></div>`
     : '<button type="button" class="btn doux" id="ap-hasard" data-ap="hasard">Au hasard</button>'}</div><div>
     <h1>Ton Khajiit</h1>${volets(ONGLETS, onglet, 'onglet', "Parties de l'apparence")}${corps}</div></div>`;
@@ -516,20 +506,19 @@ function pageApparence() {
 /** Redessine la page sans bouger, et rend le clavier au bouton touché. */
 function surPlace(id) { const y = scrollY; afficher(); scrollTo(0, y); $(id)?.focus({ preventScroll: true }); }
 function changerApparence(champ, v) {
-  if (champ === 'reposer') { const e = essai, t = ETAL.find(x => x[0] === e)[3]; essai = null; return surPlace(`ap-${t}-${e}`); }
-  if (ETAL.some(x => x[0] === v && x[3] === champ) && !P.achats.includes(v)) { essai = v; surPlace(`ap-${champ}-${v}`); if (innerWidth <= 880) document.querySelector('.portrait').scrollIntoView({ block: 'center' }); return; }
-  essai = null;
+  if (champ === 'reposer') { const e = essai; essai = null; return surPlace('ap-coupe-' + e); }
+  if (champ === 'coupe' && v && !P.achats.includes(v)) { essai = v; surPlace('ap-coupe-' + v); if (innerWidth <= 880) document.querySelector('.portrait').scrollIntoView({ block: 'center' }); return; }
+  if (champ !== 'teinte') essai = null; // la couleur se choisit aussi pendant un essai
   if (champ === 'hasard') {
-    const un = l => l[Math.random() * l.length | 0], n = niveau().n;
-    Object.assign(P, { genre: un(Object.keys(GENRES)), pelage: un(Object.entries(PELAGES).filter(([, p]) => !(p.niveau > n)).map(x => x[0])), yeux: un(Object.keys(YEUX)), coupe: un(Object.keys(COUPES)) });
-    for (const t of Object.keys(RAYONS)) P[t] = un([...(t === 'cape' ? [] : ['', '']), ...ETAL.filter(x => x[3] === t && P.achats.includes(x[0])).map(x => x[0])]);
+    const un = l => l[Math.random() * l.length | 0];
+    Object.assign(P, { genre: un(Object.keys(GENRES)), pelage: un(Object.keys(PELAGES)), yeux: un(Object.keys(YEUX)), coupe: un(['', ...P.achats]), teinte: un(['', '', ...TEINTES_POIL.map(t => t[0])]) });
   } else { P[champ] = v; P.genre ||= 'homme'; }
   garder(); surPlace(champ === 'hasard' ? 'ap-hasard' : `ap-${champ}-${v}`);
 }
 function pageHeros() {
   const libres = points(), gagnes = SUCCES.filter(x => P.succes[x[0]]).length, branches = [...new Set(ATOUTS.map(a => a[1]))];
   const bouton = ([id, , nom, effet], i, l) => { const pret = !atout(id) && (!i || atout(l[0][0])); return `${i ? `<span class="lienatout ${atout(id) ? 'vif' : ''}"></span>` : ''}<button type="button" class="atout ${atout(id) ? 'acquis' : pret && libres ? 'libre' : ''}" id="at-${id}" data-atout="${id}" ${pret && libres ? '' : 'aria-disabled="true"'}><b></b><strong>${nom}</strong><span>${effet}${atout(id) ? '<br><span class="ta">Acquis</span>' : ''}</span></button>`; };
-  return `<div class="page">${plaque()}<div class="tete" style="margin-top:30px">${guide('calme', P)}<div><h1>Héros</h1><p style="margin-bottom:16px">${GENRES[P.genre || 'homme']}, ${PELAGES[P.pelage].nom.toLowerCase()}.</p><a class="btn doux" href="#apparence">Changer d'apparence</a></div></div><h2>Atouts</h2><p>Chaque niveau donne un point à placer. ${libres ? `Tu en as ${libres} : touche une étoile bleue.` : P.atouts.length === ATOUTS.length ? 'Tu les as tous.' : `Le prochain est à ${niveau().cout - niveau().dans} points d'expérience.`}</p>
+  return `<div class="page">${plaque()}<div class="tete" style="margin-top:30px">${guide('calme', P)}<div><h1>Héros</h1><p style="margin-bottom:16px">${GENRES[P.genre || 'homme']}, ${PELAGES[P.pelage][0].toLowerCase()}.</p><a class="btn doux" href="#apparence">Changer d'apparence</a></div></div><h2>Atouts</h2><p>Chaque niveau donne un point à placer. ${libres ? `Tu en as ${libres} : touche une étoile bleue.` : P.atouts.length === ATOUTS.length ? 'Tu les as tous.' : `Le prochain est à ${niveau().cout - niveau().dans} points d'expérience.`}</p>
     <div class="atouts">${nebuleuse(1)}${branches.map(b => `<div class="branche"><h3>${b}</h3>${ATOUTS.filter(a => a[1] === b).map(bouton).join('')}</div>`).join('')}</div>
     <h2>Hauts faits ${gagnes}/${SUCCES.length}</h2><div class="faits">${SUCCES.map(([id, nom, comment]) => `<div class="${P.succes[id] ? 'acquis' : ''}">${ico('etoile')}<strong>${nom}</strong><small>${comment}</small></div>`).join('')}</div></div>`;
 }
@@ -545,9 +534,10 @@ function pageGrimoire(n) {
   <div id="chapitres"><details><summary>Prononcer le ta'agra</summary><div><p>Aucun guide officiel n'existe. Voici la convention de ce site, pensée pour un francophone : une lettre, un son, et rien n'est muet.</p><table>${SONS.map(([l, s, m]) => `<tr><td class="ta">${l}</td><td>${s}</td><td><span class="ta">${boutonSon(m)}${m}</span> ${parole.sons(m)}</td></tr>`).join('')}</table><p>Les mots que personne n'a enregistrés sont lus par une voix de synthèse française : le « h » soufflé n'y est pas marqué, et il n'est pas exigé au micro.</p>${parole.studio ? '<p><a class="btn" href="#studio">Enregistrer ma voix</a></p>' : ''}</div></details>${LECONS.map((l, i) => `<details id="regle-${i + 1}" ${i + 1 === n || (!n && i === 0) ? 'open' : ''}><summary>${l.t}</summary><div>${l.body.map(b => `<p>${b}</p>`).join('')}${tableau(l)}${liste(l.voc)}<h3>Exemples</h3>${liste(l.ex)}</div></details>`).join('')}</div></div>`;
 }
 function pageBoutique() {
-  return `<div class="page"><h1>L'étal du marchand</h1><p>Habille ton Khajiit avec les pièces gagnées en chemin. Tu as ${P.pieces} pièce${P.pieces > 1 ? 's' : ''} d'or.</p>${volets(RAYONS, rayon, 'rayon', 'Rayons')}<div class="etal">${ETAL.filter(x => x[3] === rayon).map(([id, nom, prix, type]) => {
-    const a = P.achats.includes(id), porte = P[type] === id;
-    return `<div class="carte">${montrer(type, id)}<h3>${nom}</h3><button type="button" class="btn ${a ? 'doux' : 'or'}" id="a-${id}" data-achat="${id}" ${(porte && type === 'cape') || (!a && P.pieces < prix) ? 'disabled' : ''}>${porte ? (type === 'cape' ? 'Portée' : 'Retirer') : a ? 'Porter' : `${ico('piece')}${prix}`}</button></div>`;
+  const moi = { ...P, genre: 'homme' };
+  return `<div class="page"><h1>L'étal du marchand</h1><p>Le marchand coiffe les voyageurs contre les pièces gagnées en chemin. Tu as ${P.pieces} pièce${P.pieces > 1 ? 's' : ''} d'or.</p>${P.rendu ? `<p class="sens">Il a repris tes anciens habits et t'a rendu ${P.rendu} pièces.</p>` : ''}${P.genre === 'femme' ? '<p class="sens">Ces coiffures sont celles de l\'homme. Celles de la femme arriveront plus tard.</p>' : ''}${volets(RAYONS, rayon, 'rayon', 'Rayons')}<div class="etal">${COUPES.filter(x => x[3] === rayon).map(([id, nom, prix]) => {
+    const a = P.achats.includes(id), porte = P.coupe === id;
+    return `<div class="carte">${guide('calme', { ...moi, coupe: id }, true)}<h3>${nom}</h3><button type="button" class="btn ${a ? 'doux' : 'or'}" id="a-${id}" data-achat="${id}" ${porte || (!a && P.pieces < prix) ? 'disabled' : ''}>${porte ? 'Portée' : a ? 'Porter' : `${ico('piece')}${prix}`}</button></div>`;
   }).join('')}</div></div>`;
 }
 
@@ -721,10 +711,9 @@ $('vue').addEventListener('click', ev => {
   } else if (LIBRES.includes(n)) commencer(n);
   else if (n) ouverte(halte(n)) ? commencer(n) : demander('Étoile éteinte', '<p>Allume d\'abord l\'étoile précédente. Tu connais déjà cette étape ? Remporte son combat : il est ouvert et valide tout le reste.</p>', [['Compris', ''], ['Combattre', 'doux', () => commencer(halte(n).c + 'e')]]);
   else if (achat) {
-    const [id, , prix, type] = ETAL.find(x => x[0] === achat);
-    if (!P.achats.includes(id)) { if (P.pieces < prix) return; P.pieces -= prix; P.achats = [...P.achats, id]; P[type] = id; }
-    else P[type] = P[type] === id && type !== 'cape' ? '' : id;
-    essai = null; P.genre ||= 'homme'; bilan(); garder(); surPlace(location.hash === '#apparence' ? `ap-${type}-${id}` : 'a-' + id);
+    const [id, , prix] = COUPES.find(x => x[0] === achat);
+    if (!P.achats.includes(id)) { if (P.pieces < prix) return; P.pieces -= prix; P.achats = [...P.achats, id]; }
+    P.coupe = id; essai = null; P.genre ||= 'homme'; bilan(); garder(); surPlace(location.hash === '#apparence' ? 'ap-coupe-' + id : 'a-' + id);
   }
 });
 $('vue').addEventListener('change', ev => {

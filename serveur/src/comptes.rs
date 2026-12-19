@@ -389,7 +389,7 @@ impl Comptes {
                 }
                 let n = points(&p, debut);
                 if n > 0 {
-                    let allure: serde_json::Map<String, Value> = ["genre", "pelage", "yeux", "coupe", "cape", "coiffe", "oreilles", "visage", "marques", "cou"]
+                    let allure: serde_json::Map<String, Value> = ["genre", "pelage", "yeux", "coupe", "teinte"]
                         .iter()
                         .filter_map(|c| p[*c].as_str().filter(|v| v.len() <= 16).map(|v| (c.to_string(), json!(v))))
                         .collect();

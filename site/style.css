@@ -50,6 +50,10 @@ button{cursor:pointer}
 .hero>div{position:relative;max-width:1200px;margin:auto;padding:52px 16px 0;min-height:inherit;display:flex;justify-content:space-between}
 .hero .mot{max-width:470px;display:grid;gap:18px;align-content:start;justify-items:start;padding-bottom:150px;text-shadow:0 2px 14px #000c}
 .hero .mot p{font-size:20px}.hero .mot .btn{text-shadow:none}
+/* Le Khajiit peint : des calques dans un même cadre, fondus sur les bords */
+.guide{display:block;position:relative;aspect-ratio:4/5;overflow:hidden}.guide>span{position:absolute;inset:0;-webkit-mask:linear-gradient(#000 74%,#0000 98%),linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(#000 74%,#0000 98%),linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask-composite:intersect}
+.guide img{position:absolute;inset:0;width:100%;height:100%;user-select:none}.guide.petit{aspect-ratio:1}.guide.petit>span{inset:0 -4% auto;aspect-ratio:4/5}
+.guide.joie>span{animation:ravi .7s ease-out 2}.guide.triste>span{filter:saturate(.45) brightness(.7);transform:translateY(3%)}@keyframes ravi{40%{transform:translateY(-4%) rotate(1.5deg)}70%{transform:translateY(0) rotate(-1deg)}}
 .hero .guide{width:clamp(150px,21vw,250px);align-self:flex-end;margin:0 2% -4px 0}
 .flamme{transform-origin:50% 100%;animation:flamme .9s ease-in-out infinite alternate}.lueur{animation:lueur 1.7s ease-in-out infinite alternate}
 @keyframes flamme{from{transform:scale(1,.92) skewX(-3deg)}to{transform:scale(.94,1.08) skewX(3deg)}}
@@ -136,7 +140,7 @@ td{padding:6px 24px 6px 0;vertical-align:top}table{border-collapse:collapse}
 .rang-ligne{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--filet2)}
 .rang-ligne b,.rang-ligne strong{font:500 26px/1 var(--titre)}.rang-ligne b{color:var(--gris);text-align:center}.rang-ligne:first-child b{color:var(--or)}
 .rang-ligne span{overflow-wrap:anywhere}.rang-ligne small{display:block;color:var(--gris);font-size:16px;line-height:1.2}.rang-ligne.moi{background:linear-gradient(90deg,#e0b76622,#0000);box-shadow:inset 2px 0 var(--or)}
-.rangs{max-width:640px;margin:22px 0}.rangs .rang-ligne{grid-template-columns:40px 58px 1fr auto;padding:8px 12px 0}.rangs .guide{display:block;height:70px}.rangs .rang-ligne span{font-size:21px;font-weight:500;line-height:1.2}.rangs strong{font-size:32px}
+.rangs{max-width:640px;margin:22px 0}.rangs .rang-ligne{grid-template-columns:40px 70px 1fr auto;padding:8px 12px 0}.rangs .guide{display:block;height:70px}.rangs .rang-ligne span{font-size:21px;font-weight:500;line-height:1.2}.rangs strong{font-size:32px}
 .page>.enchainer{display:flex;margin-top:8px}
 
 /* Apparence */
@@ -146,8 +150,8 @@ td{padding:6px 24px 6px 0;vertical-align:top}table{border-collapse:collapse}
 .options{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:10px}
 .options button{display:grid;justify-items:center;align-content:end;gap:6px;min-height:44px;padding:8px 4px;border:1px solid var(--filet2);background:var(--pierre);font-size:16px;line-height:1.15;overflow:hidden}
 .options button:hover:not(:disabled){border-color:var(--gris)}.options [aria-pressed=true]{border-color:var(--or);box-shadow:inset 0 0 0 1px var(--or);background:#241f14}
-.options button:disabled{color:var(--gris);cursor:default}.options button:disabled .guide{filter:brightness(.25)}
-.options .guide{width:104px;display:block}.options .guide,.etal .guide,.rangs .guide{background:radial-gradient(circle at 50% 45%,#335566,#14202700 72%)}.options .vide{width:44px;height:44px;margin:38px 0;border:2px solid var(--filet2);transform:rotate(45deg) scale(.7)}.options .prix{display:flex;justify-content:center;align-items:center;gap:4px;margin-top:3px;color:var(--or)}.prix .ico{width:16px}
+
+.options .guide{width:104px;display:block}.guide.petit{background:radial-gradient(circle at 50% 45%,#335566,#14202700 72%)}.options .prix{display:flex;justify-content:center;align-items:center;gap:4px;margin-top:3px;color:var(--or)}.prix .ico{width:16px}
 .portrait p{text-align:center}.portrait .actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.volets.rayons{display:flex;margin:22px 0;max-width:none;overflow-x:auto;scrollbar-width:thin}.rayons button{flex:1 0 auto;padding-inline:14px}
 .teintes button{grid-auto-flow:column;align-content:center;justify-content:center;align-items:center}.teintes i{width:24px;height:24px;border-radius:50%}
 
