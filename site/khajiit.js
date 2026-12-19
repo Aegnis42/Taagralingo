@@ -6,7 +6,10 @@ const VERSION_IMAGES = 2;
 const GENRES = { homme: 'Homme', femme: 'Femme' };
 /** Têtes de l'homme : [nom, début du nom des images]. Les coiffures sont peintes pour la première, puis posées sur les autres (voir .t-… dans style.css). */
 const TETES = { classique: ['Classique', 'h'], elance: ['Élancé', 'e'], lynx: ['Lynx', 'l'], fauve: ['Fauve', 'p'], ancien: ['Ancien', 'a'] };
-/** Pelage : [nom, image] pour la tête classique et la femme, puis [nom, image] du plus proche pour les autres têtes. */
+/** Têtes de la femme, mêmes clés : on garde sa forme de visage en changeant de genre. Une tête sans équivalent donne la classique. */
+const TETES_FEMME = { classique: ['Classique', 'f'], elance: ['Fine', 'd'], lynx: ['Lynx', 'm'], fauve: ['Fauve', 'q'] };
+const lesTetes = genre => genre === 'femme' ? TETES_FEMME : TETES;
+/** Pelage : [nom, image] pour la femme et la tête classique de l'homme, puis [nom, image] du plus proche pour les autres têtes de l'homme. */
 const PELAGES = {
   roux: ['Roux', '02', 'Roux tigré', '07'], renard: ['Roux et blanc', '15', 'Tigre', '13'], acajou: ['Acajou tigré', '10', 'Écaille de tortue', '11'], sable: ['Sable', '08', 'Puma', '03'], dune: ['Beige des dunes', '18', 'Caracal', '17'], ocelot: ['Ocelot', '05', 'Guépard', '18'],
   leopard: ['Léopard', '13', 'Léopard', '05'], neige: ['Léopard des neiges', '03', 'Léopard des neiges', '06'], blanc: ['Tigre blanc', '11', 'Blanc', '09'], argent: ['Gris clair', '17', 'Siamois lilas', '16'], brume: ['Gris tigré', '09', 'Tigre argenté', '14'], taupe: ['Taupe tigré', '01', 'Taupe rayé', '01'],
@@ -52,7 +55,7 @@ function apparence(a) {
 const lePelage = p => p.tete === 'classique' || p.genre === 'femme' ? PELAGES[p.pelage] : PELAGES[p.pelage].slice(2);
 /** Le personnage. humeur : calme, joie ou triste ; petit : vignette cadrée sur la tête. */
 function guide(humeur = 'calme', a = {}, petit = false) {
-  const p = apparence(a), femme = p.genre === 'femme', [nom, n] = lePelage(p), coupe = !femme && p.coupe, autre = !femme && p.tete !== 'classique', debut = femme ? 'f' : TETES[p.tete][1];
+  const p = apparence(a), femme = p.genre === 'femme', [nom, n] = lePelage(p), coupe = !femme && p.coupe, autre = !femme && p.tete !== 'classique', debut = (lesTetes(p.genre)[p.tete] || TETES_FEMME.classique)[1];
   const calque = (f, c = '') => `<img${c} src="images/${petit ? 'v' : 'g'}/${f}.webp?v=${VERSION_IMAGES}" alt="" draggable="false"${petit ? ' loading="lazy"' : ''}>`;
   const cheveux = coupe ? calque(`h-coupe-${coupe}-${p.teinte || PELAGES[p.pelage][1]}`, ` class="t-${p.tete}"`) + (autre ? calque(`${debut}-oreilles-${n}`) : '') : '';
   return `<span class="guide ${humeur}${petit ? ' petit' : ''}" role="img" aria-label="Khajiit, ${femme ? 'femme' : 'homme'}, ${nom.toLowerCase()}${humeur === 'joie' ? ', heureux de toi' : humeur === 'triste' ? ', déçu avec toi' : ''}"><span>${calque(`${debut}-pelage-${n}`)}${calque(`${debut}-yeux-${p.yeux}`)}${cheveux}</span></span>`;

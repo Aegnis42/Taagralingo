@@ -488,13 +488,13 @@ const ONGLETS = { corps: 'Corps', coupe: 'Coiffure' };
 const volets = (l, choisi, data, nom) => `<div class="volets rayons" role="group" aria-label="${nom}">${Object.entries(l).map(([k, t]) => `<button type="button" id="${data}-${k}" data-${data}="${k}" aria-pressed="${choisi === k}">${t}</button>`).join('')}</div>`;
 const oeil = (a, b) => `<i style="background:radial-gradient(circle,#0c0705 22%,${a} 26%,${b} 70%)"></i>`;
 function pageApparence() {
-  const g = P.genre || 'homme', moi = { ...P, genre: g }, e = essai && COUPES.find(x => x[0] === essai);
+  const g = P.genre || 'homme', moi = { ...P, genre: g, tete: lesTetes(g)[P.tete] ? P.tete : 'classique' }, e = essai && COUPES.find(x => x[0] === essai);
   const choix = (champ, id, contenu, nom) => `<button type="button" id="ap-${champ}-${id}" data-ap="${champ}" data-v="${id}" aria-pressed="${(champ === 'coupe' && essai ? essai : moi[champ]) === id}">${contenu}<span>${nom}</span></button>`;
   const corps = {
     corps: () => `<h3>Genre</h3><div class="options">${Object.entries(GENRES).map(([k, t]) => choix('genre', k, guide('calme', { ...moi, genre: k }, true), t)).join('')}</div>
-    ${g === 'homme' ? `<h3>Tête</h3><div class="options">${Object.entries(TETES).map(([k, t]) => choix('tete', k, guide('calme', { ...moi, tete: k }, true), t[0])).join('')}</div>` : ''}<h3>Yeux</h3><div class="options teintes">${Object.entries(YEUX).map(([k, y]) => choix('yeux', k, oeil(y[1], y[2]) + (y[3] ? oeil(y[3], y[4]) : ''), y[0])).join('')}</div>
+    <h3>Tête</h3><div class="options">${Object.entries(lesTetes(g)).map(([k, t]) => choix('tete', k, guide('calme', { ...moi, tete: k }, true), t[0])).join('')}</div><h3>Yeux</h3><div class="options teintes">${Object.entries(YEUX).map(([k, y]) => choix('yeux', k, oeil(y[1], y[2]) + (y[3] ? oeil(y[3], y[4]) : ''), y[0])).join('')}</div>
     <h3>Pelage</h3><div class="options">${Object.keys(PELAGES).map(k => choix('pelage', k, guide('calme', { ...moi, pelage: k }, true), lePelage({ ...moi, pelage: k })[0])).join('')}</div>`,
-    coupe: () => g === 'femme' ? '<h3>Coiffures</h3><p>Les coiffures de la femme sont encore chez le peintre. En attendant, son pelage et ses yeux se choisissent dans « Corps ».</p>'
+    coupe: () => g === 'femme' ? '<h3>Coiffures</h3><p>Les coiffures de la femme sont encore chez le peintre. En attendant, sa tête, son pelage et ses yeux se choisissent dans « Corps ».</p>'
       : `<h3>Couleur</h3><div class="options teintes">${choix('teinte', '', '', 'Comme le pelage')}${TEINTES_POIL.map(([k, nom, f, b, c]) => choix('teinte', k, `<i style="background:linear-gradient(135deg,${c},${b} 55%,${f})"></i>`, nom)).join('')}</div>
     ${Object.entries(RAYONS).map(([r, titre], i) => `<h3>${titre}</h3><div class="options">${i ? '' : choix('coupe', '', guide('calme', { ...moi, coupe: '' }, true), 'Poil ras')}${COUPES.filter(x => x[3] === r).map(([id, nom, prix]) => choix('coupe', id, guide('calme', { ...moi, coupe: id }, true), P.achats.includes(id) ? nom : `${nom} <b class="prix">${ico('piece')}${prix}</b>`)).join('')}</div>`).join('')}`
   }[onglet]();
@@ -511,7 +511,8 @@ function changerApparence(champ, v) {
   if (champ !== 'teinte') essai = null; // la couleur se choisit aussi pendant un essai
   if (champ === 'hasard') {
     const un = l => l[Math.random() * l.length | 0];
-    Object.assign(P, { genre: un(Object.keys(GENRES)), tete: un(Object.keys(TETES)), pelage: un(Object.keys(PELAGES)), yeux: un(Object.keys(YEUX)), coupe: un(['', ...P.achats]), teinte: un(['', '', ...TEINTES_POIL.map(t => t[0])]) });
+    const genre = un(Object.keys(GENRES));
+    Object.assign(P, { genre, tete: un(Object.keys(lesTetes(genre))), pelage: un(Object.keys(PELAGES)), yeux: un(Object.keys(YEUX)), coupe: un(['', ...P.achats]), teinte: un(['', '', ...TEINTES_POIL.map(t => t[0])]) });
   } else { P[champ] = v; P.genre ||= 'homme'; }
   garder(); surPlace(champ === 'hasard' ? 'ap-hasard' : `ap-${champ}-${v}`);
 }
