@@ -2,13 +2,15 @@
 // Images : images/g (grandes) et images/v (vignettes), même cadre pour tous les calques.
 
 /** À augmenter quand des images changent : les navigateurs les gardent un an. */
-const VERSION_IMAGES = 1;
+const VERSION_IMAGES = 2;
 const GENRES = { homme: 'Homme', femme: 'Femme' };
-/** Pelage : [nom, numéro de l'image], mêmes numéros pour l'homme et la femme. */
+/** Têtes de l'homme : [nom, début du nom des images]. Les coiffures sont peintes pour la première, puis posées sur les autres (voir .t-… dans style.css). */
+const TETES = { classique: ['Classique', 'h'], elance: ['Élancé', 'e'], lynx: ['Lynx', 'l'], fauve: ['Fauve', 'p'], ancien: ['Ancien', 'a'] };
+/** Pelage : [nom, image] pour la tête classique et la femme, puis [nom, image] du plus proche pour les autres têtes. */
 const PELAGES = {
-  roux: ['Roux', '02'], renard: ['Roux et blanc', '15'], acajou: ['Acajou tigré', '10'], sable: ['Sable', '08'], dune: ['Beige des dunes', '18'], ocelot: ['Ocelot', '05'],
-  leopard: ['Léopard', '13'], neige: ['Léopard des neiges', '03'], blanc: ['Tigre blanc', '11'], argent: ['Gris clair', '17'], brume: ['Gris tigré', '09'], taupe: ['Taupe tigré', '01'],
-  ardoise: ['Ardoise', '14'], ombre: ['Panthère', '04'], etoile: ['Panthère étoilée', '07'], brun: ['Brun sombre', '16'], masque: ['Masque de lune', '06'], tricolore: ['Trois couleurs', '12']
+  roux: ['Roux', '02', 'Roux tigré', '07'], renard: ['Roux et blanc', '15', 'Tigre', '13'], acajou: ['Acajou tigré', '10', 'Écaille de tortue', '11'], sable: ['Sable', '08', 'Puma', '03'], dune: ['Beige des dunes', '18', 'Caracal', '17'], ocelot: ['Ocelot', '05', 'Guépard', '18'],
+  leopard: ['Léopard', '13', 'Léopard', '05'], neige: ['Léopard des neiges', '03', 'Léopard des neiges', '06'], blanc: ['Tigre blanc', '11', 'Blanc', '09'], argent: ['Gris clair', '17', 'Siamois lilas', '16'], brume: ['Gris tigré', '09', 'Tigre argenté', '14'], taupe: ['Taupe tigré', '01', 'Taupe rayé', '01'],
+  ardoise: ['Ardoise', '14', 'Ardoise', '10'], ombre: ['Panthère', '04', 'Panthère', '08'], etoile: ['Panthère étoilée', '07', 'Noir et blanc', '04'], brun: ['Brun sombre', '16', 'Brun et blanc', '15'], masque: ['Masque de lune', '06', 'Siamois', '02'], tricolore: ['Trois couleurs', '12', 'Trois couleurs', '12']
 };
 /** Nom, centre de l'iris, bord de l'iris ; vairons : une couleur par œil. */
 const YEUX = {
@@ -44,11 +46,14 @@ function apparence(a) {
   a = a || {};
   const lire = (champ, liste, defaut) => { const v = Object.hasOwn(ANCIENS[champ] || {}, a[champ]) ? ANCIENS[champ][a[champ]] : a[champ]; return v === '' || (typeof v === 'string' && Object.hasOwn(liste, v)) ? v : defaut; };
   const parNumero = l => Object.fromEntries(l.map(c => [c[0], c]));
-  return { genre: a.genre === 'femme' || a.genre === 'homme' ? a.genre : '', pelage: lire('pelage', PELAGES, '') || 'roux', yeux: lire('yeux', YEUX, '') || 'ambre', coupe: lire('coupe', parNumero(COUPES), 'B14'), teinte: lire('teinte', parNumero(TEINTES_POIL), '') };
+  return { genre: a.genre === 'femme' || a.genre === 'homme' ? a.genre : '', pelage: lire('pelage', PELAGES, '') || 'roux', yeux: lire('yeux', YEUX, '') || 'ambre', tete: typeof a.tete === 'string' && Object.hasOwn(TETES, a.tete) ? a.tete : 'classique', coupe: lire('coupe', parNumero(COUPES), 'B14'), teinte: lire('teinte', parNumero(TEINTES_POIL), '') };
 }
+/** Le pelage tel qu'il est peint sur cette tête : [nom, image]. */
+const lePelage = p => p.tete === 'classique' || p.genre === 'femme' ? PELAGES[p.pelage] : PELAGES[p.pelage].slice(2);
 /** Le personnage. humeur : calme, joie ou triste ; petit : vignette cadrée sur la tête. */
 function guide(humeur = 'calme', a = {}, petit = false) {
-  const p = apparence(a), femme = p.genre === 'femme', [nom, n] = PELAGES[p.pelage], coupe = !femme && p.coupe;
-  const calque = f => `<img src="images/${petit ? 'v' : 'g'}/${femme ? 'f' : 'h'}-${f}.webp?v=${VERSION_IMAGES}" alt="" draggable="false"${petit ? ' loading="lazy"' : ''}>`;
-  return `<span class="guide ${humeur}${petit ? ' petit' : ''}" role="img" aria-label="Khajiit, ${femme ? 'femme' : 'homme'}, ${nom.toLowerCase()}${humeur === 'joie' ? ', heureux de toi' : humeur === 'triste' ? ', déçu avec toi' : ''}"><span>${calque('pelage-' + n)}${calque('yeux-' + p.yeux)}${coupe ? calque(`coupe-${coupe}-${p.teinte || n}`) : ''}</span></span>`;
+  const p = apparence(a), femme = p.genre === 'femme', [nom, n] = lePelage(p), coupe = !femme && p.coupe, autre = !femme && p.tete !== 'classique', debut = femme ? 'f' : TETES[p.tete][1];
+  const calque = (f, c = '') => `<img${c} src="images/${petit ? 'v' : 'g'}/${f}.webp?v=${VERSION_IMAGES}" alt="" draggable="false"${petit ? ' loading="lazy"' : ''}>`;
+  const cheveux = coupe ? calque(`h-coupe-${coupe}-${p.teinte || PELAGES[p.pelage][1]}`, ` class="t-${p.tete}"`) + (autre ? calque(`${debut}-oreilles-${n}`) : '') : '';
+  return `<span class="guide ${humeur}${petit ? ' petit' : ''}" role="img" aria-label="Khajiit, ${femme ? 'femme' : 'homme'}, ${nom.toLowerCase()}${humeur === 'joie' ? ', heureux de toi' : humeur === 'triste' ? ', déçu avec toi' : ''}"><span>${calque(`${debut}-pelage-${n}`)}${calque(`${debut}-yeux-${p.yeux}`)}${cheveux}</span></span>`;
 }

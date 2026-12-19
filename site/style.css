@@ -52,7 +52,10 @@ button{cursor:pointer}
 .hero .mot p{font-size:20px}.hero .mot .btn{text-shadow:none}
 /* Le Khajiit peint : des calques dans un même cadre, fondus sur les bords */
 .guide{display:block;position:relative;aspect-ratio:4/5;overflow:hidden}.guide>span{position:absolute;inset:0;-webkit-mask:linear-gradient(#000 74%,#0000 98%),linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(#000 74%,#0000 98%),linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask-composite:intersect}
-.guide img{position:absolute;inset:0;width:100%;height:100%;user-select:none}.guide.petit{aspect-ratio:1}.guide.petit>span{inset:0 -4% auto;aspect-ratio:4/5}
+.guide img{position:absolute;inset:0;width:100%;height:100%;user-select:none}
+/* Coiffures posées sur les autres têtes : décalage, puis échelle */
+.t-elance,.t-ancien,.t-lynx,.t-fauve{transform-origin:0 0}.t-elance{transform:translate(.87%,2.98%) scale(.905,.91)}.t-ancien{transform:translate(-6.59%,.02%) scale(1.05,.95)}.t-lynx{transform:translate(-1.77%,6.44%) scale(.95,.88)}.t-fauve{transform:translate(-9.7%,.13%) scale(1.1,1.04)}
+.guide.petit{aspect-ratio:1}.guide.petit>span{inset:0 -4% auto;aspect-ratio:4/5}
 .guide.joie>span{animation:ravi .7s ease-out 2}.guide.triste>span{filter:saturate(.45) brightness(.7);transform:translateY(3%)}@keyframes ravi{40%{transform:translateY(-4%) rotate(1.5deg)}70%{transform:translateY(0) rotate(-1deg)}}
 .hero .guide{width:clamp(150px,21vw,250px);align-self:flex-end;margin:0 2% -4px 0}
 .flamme{transform-origin:50% 100%;animation:flamme .9s ease-in-out infinite alternate}.lueur{animation:lueur 1.7s ease-in-out infinite alternate}
