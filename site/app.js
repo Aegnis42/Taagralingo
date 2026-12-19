@@ -75,10 +75,19 @@ function quetesDuJour() {
   const n = Math.floor(Date.parse(jour()) / 864e5), q = [n % 6, (n + 1 + (n / 6 | 0) % 2) % 6, (n + 4) % 6];
   return q.map(i => { const [id, texte, but] = QUETES[i], fait = id === 'xp' ? P.jours[jour()] || 0 : P.auj.d === jour() ? P.auj[id] || 0 : 0; return { id, texte, but, fait: Math.min(but, fait) }; });
 }
-const complete = c => !!P.fait[c + 'e'], completes = () => LECONS.filter((_, c) => complete(c)).length;
+// Les leçons vont par ciels de douze : rien d'autre ne dépend de leur nombre.
+const PAR_CIEL = 12, NB_CIELS = Math.ceil(LECONS.length / PAR_CIEL), LES_CIELS = typeof CIELS === 'undefined' ? [] : CIELS; // CIELS : [nom, ce qu'on y apprend], dans lecons.js
+const nomCiel = k => LES_CIELS[k]?.[0] ?? `Ciel ${k + 1}`, sousCiel = k => LES_CIELS[k]?.[1] ?? '';
+const cielDe = c => Math.floor(c / PAR_CIEL), duCiel = k => LECONS.map((_, c) => c).filter(c => cielDe(c) === k);
+const RANGS = ['premier', 'deuxième', 'troisième', 'quatrième', 'cinquième', 'sixième', 'septième', 'huitième', 'neuvième', 'dixième'], ROMAINS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const complete = c => !!P.fait[c + 'e'], completes = () => LECONS.filter((_, c) => complete(c)).length, combatsGagnes = k => duCiel(k).filter(complete).length;
 const SUCCES = [['pas', 'Premiers pas', 'Termine une leçon', () => Object.keys(P.fait).length > 0], ['parfait', 'Sans une éraflure', 'Termine une leçon sans faute', () => P.total.parfaits > 0],
   ['combo', 'Langue déliée', 'Enchaîne 12 bonnes réponses', () => P.total.combo >= 12], ['loup', 'Premier sang', 'Remporte un combat', () => completes() > 0],
-  ['six', 'À mi-ciel', 'Remporte 6 combats', () => completes() >= 6], ['dragon', 'Tueur de dragon', 'Bats le Dragon ancien', () => complete(11)], ['ciel', 'Ciel complet', 'Remporte les 12 combats', () => completes() === LECONS.length],
+  ['six', 'À mi-ciel', 'Remporte 6 combats', () => completes() >= 6], ['dragon', 'Tueur de dragon', `Bats le ${adversaire(PAR_CIEL - 1)[1]}`, () => complete(PAR_CIEL - 1)],
+  // « ciel » garde son nom d'origine : ceux qui l'ont gagné à douze leçons le conservent.
+  ['ciel', NB_CIELS > 1 ? 'Premier ciel complet' : 'Ciel complet', `Remporte les ${duCiel(0).length} combats${NB_CIELS > 1 ? ' du premier ciel' : ''}`, () => combatsGagnes(0) === duCiel(0).length],
+  ...Array.from({ length: NB_CIELS - 1 }, (_, i) => [`ciel${i + 2}`, nomCiel(i + 1), `Remporte les ${duCiel(i + 1).length} combats du ${RANGS[i + 1] ?? `${i + 2}e`} ciel`, () => combatsGagnes(i + 1) === duCiel(i + 1).length]),
+  ...(NB_CIELS > 1 ? [['firmament', 'Firmament', `Remporte les ${LECONS.length} combats`, () => completes() === LECONS.length]] : []),
   ['cent', 'Cent bonnes réponses', 'Donne 100 bonnes réponses', () => P.total.justes >= 100], ['mille', 'Mille bonnes réponses', 'Donne 1 000 bonnes réponses', () => P.total.justes >= 1000],
   ['trois', 'Trois nuits', 'Joue 3 jours de suite', () => serie() >= 3], ['sept', 'Sept nuits', 'Joue 7 jours de suite', () => serie() >= 7], ['lune', 'Une lune entière', 'Joue 30 jours de suite', () => serie() >= 30],
   ['voix', 'Voix du désert', 'Prononce 10 fois juste au micro', () => P.total.voix >= 10], ['quetes', 'Parole tenue', 'Accomplis 10 quêtes', () => P.total.quetes >= 10],
@@ -112,7 +121,7 @@ function bilan() {
 const utile = ([ta, fr]) => !/^-|\/|…/.test(ta) && !/^conditionnel/.test(fr) && norm(ta) !== norm(fr);
 const LOT = 8;
 const faireChemin = () => LECONS.flatMap((l, c) => {
-  const lots = Math.ceil(l.voc.filter(utile).length / LOT);
+  const lots = Math.min(3, Math.ceil(l.voc.filter(utile).length / LOT)); // trois haltes de mots au plus : une constellation n'a que sept étoiles
   return [...Array.from({ length: lots }, (_, i) => ({ id: `${c}m${i}`, c, type: 'mots', i, lots, nom: lots > 1 ? `Les mots, ${i + 1} sur ${lots}` : 'Les mots' })),
     { id: `${c}p`, c, type: 'phrases', nom: 'Les phrases' }, ...(parole.voix ? [{ id: `${c}v`, c, type: 'voix', nom: 'La prononciation' }] : []), { id: `${c}e`, c, type: 'epreuve', nom: "L'épreuve" }];
 });
@@ -163,11 +172,15 @@ function choixMot(v, versTa, parmi) {
   return { k: 'choix', titre: versTa ? 'Comment le dit-on en ta\'agra ?' : 'Que veut dire ce mot ?', dit: v[1 - cote], dtTa: !versTa, o, a: o.indexOf(v[cote]), mot: v[0] };
 }
 const ecrire = v => ({ k: 'ecrire', titre: 'Écris-le en ta\'agra', dit: v[1], bonne: v[0], mot: v[0] });
+/** Noms propres (liste PROPRES de lecons.js) : leur majuscule reste sur les tuiles, même en tête de phrase et avec un suffixe (Elsweyrali).
+ *  Un mot que le vocabulaire écrit en minuscules reste un nom commun, même s'il commence comme un nom propre (alkoshpal, le jour d'Alkosh). */
+const PROPRE = new RegExp(`^(${(typeof PROPRES === 'undefined' || !PROPRES.length ? ['Elsweyr', 'Zakhar'] : PROPRES).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`);
+const COMMUNS = new Set(LECONS.flatMap(l => l.voc).map(v => v[0]).filter(t => t === t.toLowerCase())), propre = m => PROPRE.test(m) && !COMMUNS.has(m.toLowerCase());
 function ordre([ta, fr], versTa) {
   const bonne = versTa ? ta : fr, mots = jetons(bonne), pris = new Set(mots.map(norm));
   const reserve = versTa ? DICO.map(v => v[0]) : LECONS.flatMap(phrases).flatMap(p => jetons(p[1]));
   const intrus = [...new Set(melange(reserve).map(x => x.replace(/ \?$/, '')).filter(x => !/\s/.test(x)).map(x => x.toLowerCase()))].filter(x => !pris.has(x)).slice(0, mots.length > 4 ? 2 : 3);
-  return { k: 'ordre', titre: versTa ? 'Traduis en ta\'agra' : 'Traduis en français', dit: versTa ? fr : ta, dtTa: !versTa, bonne, tuiles: melange([...mots.map(m => /^[A-ZÉÀ]/.test(m) && mots.indexOf(m) > 0 || /^(Elsweyr|Zakhar)/.test(m) ? m : m.toLowerCase()), ...intrus]) };
+  return { k: 'ordre', titre: versTa ? 'Traduis en ta\'agra' : 'Traduis en français', dit: versTa ? fr : ta, dtTa: !versTa, bonne, tuiles: melange([...mots.map(m => /^[A-ZÉÀ]/.test(m) && mots.indexOf(m) > 0 || propre(m) ? m : m.toLowerCase()), ...intrus]) };
 }
 const paires = l => { const p = l.filter((v, i) => l.findIndex(w => w[1] === v[1]) === i).slice(0, 5); return { k: 'paires', titre: 'Associe les paires', l: p, g: melange(p.map((_, i) => i)), d: melange(p.map((_, i) => i)) }; };
 
@@ -190,7 +203,7 @@ function fabriquer(h) {
   } else if (h.type === 'voix') {
     q.push(...fabriquerVoix(voc, phrases(l)));
   } else {
-    q.push(...l.quiz.map(([t, o, a]) => ({ k: 'choix', titre: 'Réponds à la question', dit: t, o, a })));
+    q.push(...l.quiz.map(([t, o, a]) => { const m = melange(o.map((_, i) => i)); return { k: 'choix', titre: 'Réponds à la question', dit: t, o: m.map(i => o[i]), a: m.indexOf(a) }; })); // réponses mélangées à chaque fois
     q.push(...melange(phrases(l).filter(x => jetons(x[0]).length > 1)).slice(0, 4).map(x => ordre(x, true)), ...melange(voc).slice(0, 2).map(ecrire));
   }
   return q;
@@ -280,6 +293,12 @@ function terminer() {
 }
 function quitter() { const h = halte(S.id), fini = S.fin && !S.fin.perdu; if (h) ciel = fini && P.fait[h.c + 'e'] && P.coffres[h.c] ? null : h.c; S = null; parole.taire(); parole.finir(); $('lecon').hidden = true; document.body.classList.remove('en-lecon'); instantane(); afficher(); if (h) $('ciel')?.scrollIntoView(); }
 
+/** Mots que le juge compare au mot attendu : ceux de sa leçon, puis des leçons voisines (le serveur n'en lit que 300). */
+function rivaux(mot) {
+  const c = Math.max(0, LECONS.findIndex(l => l.voc.some(v => v[0] === mot)));
+  const proches = LECONS.map((_, i) => i).sort((a, b) => Math.abs(a - c) - Math.abs(b - c));
+  return [...new Set(proches.flatMap(i => LECONS[i].voc.filter(utile).map(v => v[0]).filter(dicible)))].slice(0, 300);
+}
 /** Enregistre, fait juger, puis montre les mots justes et les mots à reprendre. */
 async function parlerMaintenant() {
   const e = S.q[0], s = S, la = () => S === s && s.q[0] === e && !s.v;
@@ -291,7 +310,7 @@ async function parlerMaintenant() {
     const audio = await parole.enregistrer(n => $('micro')?.style.setProperty('--n', n));
     if (!la()) return;
     if (!audio) msg = 'Je n\'ai rien entendu. Rapproche-toi du micro et réessaie.';
-    else { s.r.etat = 'analyse'; dessinerLecon(); d = await parole.juger(e.dit, audio, e.mot ? DICO.map(v => v[0]).filter(dicible) : []); }
+    else { s.r.etat = 'analyse'; dessinerLecon(); d = await parole.juger(e.dit, audio, e.mot ? rivaux(e.mot) : []); }
   } catch (x) {
     msg = x.name === 'NotAllowedError' ? 'Le micro est bloqué. Autorise-le dans ton navigateur, puis réessaie.' : x.name === 'NotFoundError' ? 'Aucun micro trouvé sur cet appareil.' : x.message;
   }
@@ -352,7 +371,7 @@ function dessinerLecon() {
     z.classList.remove('combat');
     z.innerHTML = `<div></div><div class="lc"><div class="fin">${combat === undefined ? guide(f.perdu ? 'triste' : 'joie', P) : bete(combat, f.perdu ? '' : 'vaincu')}${f.perdu
       ? `<h1>${combat === undefined ? 'La caravane fait demi-tour' : 'Tu bats en retraite'}</h1><p>Tu n'as plus de vies. Relis les mots dans le grimoire ou retente ta chance tout de suite.</p>`
-      : `<h1>${combat !== undefined ? `${ADVERSAIRES[combat][1]}, ${combat % 3 === 1 ? 'vaincue' : 'vaincu'}` : f.parfait ? 'Sans une faute' : 'Étoile allumée'}</h1><div class="gains"><div><b>${f.xp}</b>expérience</div><div><b>${f.pieces}</b>pièces d'or</div>${f.combo > 4 ? `<div><b>${f.combo}</b>coups d'affilée</div>` : ''}${f.serie ? `<div><b>${f.serie}</b>jour${f.serie > 1 ? 's' : ''} de suite</div>` : ''}</div>
+      : `<h1>${combat !== undefined ? `${adversaire(combat)[1]}, ${adversaire(combat)[2] === 'f' ? 'vaincue' : 'vaincu'}` : f.parfait ? 'Sans une faute' : 'Étoile allumée'}</h1><div class="gains"><div><b>${f.xp}</b>expérience</div><div><b>${f.pieces}</b>pièces d'or</div>${f.combo > 4 ? `<div><b>${f.combo}</b>coups d'affilée</div>` : ''}${f.serie ? `<div><b>${f.serie}</b>jour${f.serie > 1 ? 's' : ''} de suite</div>` : ''}</div>
       ${f.niveau ? `<div class="montee"><b>Niveau ${f.niveau}</b><p>${titre(f.niveau)}${points() ? `. Tu as ${points()} point${points() > 1 ? 's' : ''} d'atout à placer.` : ''}</p></div>` : `<div style="width:100%"><div class="jauge" style="margin:0 auto 8px"><i style="width:${n.dans / n.cout * 100}%"></i></div><p class="sens">Niveau ${n.n}, encore ${n.cout - n.dans} points avant le suivant</p></div>`}`}</div></div>
       <div class="lf"><div>${f.perdu ? '<button type="button" class="btn doux" data-a="quitter">Retour au ciel</button><button type="button" class="btn" data-a="refaire">Réessayer</button>' : `${f.niveau && points() ? '<button type="button" class="btn doux" data-a="atouts">Choisir un atout</button>' : '<p></p>'}<button type="button" class="btn" data-a="quitter" id="valider">Reprendre la route</button>`}</div></div>`;
     z.querySelector('.btn:last-child').focus(); return;
@@ -360,7 +379,7 @@ function dessinerLecon() {
   const e = S.q[0], v = S.v, part = S.n / (S.n + S.q.length) * 100;
   const jauge = (nom, genre, l) => `<div class="jauge ${genre}" role="progressbar" aria-label="${nom}" aria-valuenow="${Math.round(l)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${l}%"></i></div>`;
   z.classList.toggle('combat', enCombat());
-  z.innerHTML = `<div class="lh"><button type="button" data-a="sortir" aria-label="Quitter la leçon">${ico('fermer')}</button>${enCombat() ? `<div class="adversaire">${ADVERSAIRES[halte(S.id).c][1]}${jauge("Santé de l'adversaire", 'sang', 100 - part - (v?.ok ? 100 / (S.n + S.q.length) : 0))}</div>` : jauge('Avancement', '', Math.max(3, part))}${LIBRES.includes(S.id) ? '' : `<span class="sante" aria-label="${S.vies} vies restantes">${ico('vie')}${S.vies}</span>`}</div>
+  z.innerHTML = `<div class="lh"><button type="button" data-a="sortir" aria-label="Quitter la leçon">${ico('fermer')}</button>${enCombat() ? `<div class="adversaire">${adversaire(halte(S.id).c)[1]}${jauge("Santé de l'adversaire", 'sang', 100 - part - (v?.ok ? 100 / (S.n + S.q.length) : 0))}</div>` : jauge('Avancement', '', Math.max(3, part))}${LIBRES.includes(S.id) ? '' : `<span class="sante" aria-label="${S.vies} vies restantes">${ico('vie')}${S.vies}</span>`}</div>
   <div class="lc"><div><div class="titre"><h2>${ech(e.titre)}</h2>${S.combo > 2 ? `<span class="combo ${v?.ok ? 'neuf' : ''}">${S.combo} d'affilée</span>` : ''}</div>${corps(e)}</div></div>
   <div class="lf ${v ? (v.ok ? 'bon' : 'faux') : ''}"><div><p role="status">${v ? (v.ok ? `<strong>${enCombat() ? 'Touché !' : 'Bien vu !'}</strong>${ech(v.note)}` : `<strong>Pas tout à fait</strong>Réponse : ${ech(v.bonne)}`) : ''}</p>${e.k === 'paires' ? '' : `<button type="button" class="btn ${v && !v.ok ? 'rouge' : ''}" id="valider" data-a="valider" ${v || prete(e) ? '' : 'disabled'}>${v || ['neufs', 'regle', 'parler'].includes(e.k) ? 'Continuer' : 'Vérifier'}</button>`}</div></div>`;
   if (lu !== e) { lu = e; parole.taire(); if ((e.oral || e.k === 'parler') && !v) parole.lire(e.oral || e.dit); }
@@ -430,19 +449,28 @@ const plaque = () => { const n = niveau(); return `<div class="plaque"><span><sm
 const COURTS = { phrases: 'Phrases', voix: 'Voix', epreuve: 'Combat', coffre: 'Coffre' };
 const haltes = c => [...CHEMIN.filter(h => h.c === c), { id: 'coffre' + c, c, type: 'coffre', nom: 'Le coffre' }];
 const gagnee = h => h.type === 'coffre' ? !!P.coffres[h.c] : !!P.fait[h.id];
-const miniature = c => `<svg viewBox="0 0 100 100" aria-hidden="true"><path class="silhouette" d="${CONSTELLATIONS[c][1]}" vector-effect="non-scaling-stroke"/>${CONSTELLATIONS[c][2].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.300" fill="${complete(c) ? '#ffe2a6' : '#dbe9f0'}"/>`).join('')}</svg>`;
+const miniature = c => `<svg viewBox="0 0 100 100" aria-hidden="true"><path class="silhouette" d="${constellation(c)[1]}" vector-effect="non-scaling-stroke"/>${constellation(c)[2].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.300" fill="${complete(c) ? '#ffe2a6' : '#dbe9f0'}"/>`).join('')}</svg>`;
+/** Constellation montrée quand on choisit un ciel : la prochaine leçon si elle s'y trouve, sinon son premier combat à gagner. */
+const entree = k => { const l = duCiel(k), ici = suivante()?.c; return l.includes(ici) ? ici : l.find(c => !complete(c)) ?? l[0]; };
+/** Le choix du ciel : une pastille par ciel, puis le nom et l'avancée de celui qu'on regarde. */
+function lesCieux(k) {
+  if (NB_CIELS < 2) return '';
+  const pastille = i => { const n = combatsGagnes(i), t = duCiel(i).length; return `<button type="button" id="voute-${i}" data-ciel="${entree(i)}" aria-pressed="${i === k}" class="${n === t ? 'fait' : ''}" aria-label="${ech(nomCiel(i))}, ${n} combat${n > 1 ? 's' : ''} sur ${t}">${ROMAINS[i] ?? i + 1}</button>`; };
+  return `<div class="cieux"><div class="pastilles" role="group" aria-label="Choisir un ciel">${Array.from({ length: NB_CIELS }, (_, i) => pastille(i)).join('')}</div><p><strong>${ech(nomCiel(k))}</strong><span>${sousCiel(k) ? `${ech(sousCiel(k))}, ` : ''}<b>${combatsGagnes(k)} combat${combatsGagnes(k) > 1 ? 's' : ''} sur ${duCiel(k).length}</b></span></p></div>`;
+}
 function leCiel() {
-  const ici = suivante(), attend = LECONS.findIndex((_, i) => complete(i) && !P.coffres[i]), c = ciel ?? (attend >= 0 ? attend : ici?.c ?? 0), hs = haltes(c), pts = etoiles(c, hs.length), l = LECONS[c], n = hs.filter(gagnee).length, N = LECONS.length;
+  const ici = suivante(), attend = LECONS.findIndex((_, i) => complete(i) && !P.coffres[i]), c = ciel ?? (attend >= 0 ? attend : ici?.c ?? 0), hs = haltes(c), pts = etoiles(c, hs.length), l = LECONS[c], n = hs.filter(gagnee).length, N = LECONS.length, [nom, trace, astres] = constellation(c);
   const fils = hs.slice(1).map((h, i) => `<path class="fil ${gagnee(h) && gagnee(hs[i]) ? 'vif' : ''}" d="M${pts[i]}L${pts[i + 1]}" vector-effect="non-scaling-stroke"/>`).join('');
   const noeuds = hs.map((h, i) => {
     const coffre = h.type === 'coffre', fait = gagnee(h), ok = coffre ? complete(c) : ouverte(h), court = h.type === 'mots' ? (h.lots > 1 ? `Mots ${h.i + 1}` : 'Mots') : COURTS[h.type];
-    return `<button type="button" class="noeud ${fait ? 'fait' : ok ? '' : 'ferme'} ${h === ici ? 'ici' : ''}" id="n-${h.id}" data-n="${h.id}" style="left:${pts[i][0]}%;top:${pts[i][1]}%" aria-label="${ech(h.type === 'epreuve' ? `Combat : ${ADVERSAIRES[c][1]}` : h.nom)}${fait ? ', terminé' : ok ? '' : ', fermé'}" ${ok && !(coffre && fait) ? '' : 'aria-disabled="true"'}><b>${ico(fait && !coffre ? 'coche' : ok || coffre ? h.type : 'cadenas')}</b>${court}</button>`;
+    return `<button type="button" class="noeud ${fait ? 'fait' : ok ? '' : 'ferme'} ${h === ici ? 'ici' : ''}" id="n-${h.id}" data-n="${h.id}" style="left:${pts[i][0]}%;top:${pts[i][1]}%" aria-label="${ech(h.type === 'epreuve' ? `Combat : ${adversaire(c)[1]}` : h.nom)}${fait ? ', terminé' : ok ? '' : ', fermé'}" ${ok && !(coffre && fait) ? '' : 'aria-disabled="true"'}><b>${ico(fait && !coffre ? 'coche' : ok || coffre ? h.type : 'cadenas')}</b>${court}</button>`;
   }).join('');
-  return `${nebuleuse(c)}${plaque()}<div class="voute"><button type="button" class="voisine" data-ciel="${(c + N - 1) % N}" aria-label="Constellation précédente">${miniature((c + N - 1) % N)}</button>
-    <div class="figure"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="silhouette" d="${CONSTELLATIONS[c][1]}" vector-effect="non-scaling-stroke"/>${fils}<path class="astre" d="${CONSTELLATIONS[c][2].filter(p => !pts.includes(p)).map(p => `M${p}h0`).join('')}" vector-effect="non-scaling-stroke"/></svg>${noeuds}</div>
+  // Les voisines passent d'une constellation à l'autre à travers tous les ciels ; la rangée ne montre que le ciel regardé.
+  return `${nebuleuse(c)}${plaque()}${lesCieux(cielDe(c))}<div class="voute"><button type="button" class="voisine" data-ciel="${(c + N - 1) % N}" aria-label="Constellation précédente">${miniature((c + N - 1) % N)}</button>
+    <div class="figure"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="silhouette" d="${trace}" vector-effect="non-scaling-stroke"/>${fils}<path class="astre" d="${astres.filter(p => !pts.includes(p)).map(p => `M${p}h0`).join('')}" vector-effect="non-scaling-stroke"/></svg>${noeuds}</div>
     <button type="button" class="voisine" data-ciel="${(c + 1) % N}" aria-label="Constellation suivante">${miniature((c + 1) % N)}</button></div>
-    <div class="legende"><h2 class="num">${ech(l.t)} <b>${n}/${hs.length}</b></h2><p>${CONSTELLATIONS[c][0]}. ${l.but}</p><a class="lien" href="#regle-${c + 1}">Lire les règles</a></div>
-    <div class="rangee">${LECONS.map((_, i) => { const h = haltes(i); return `<button type="button" data-ciel="${i}" id="ciel-${i}" aria-pressed="${i === c}" aria-label="${ech(CONSTELLATIONS[i][0])}, ${ech(LECONS[i].t)}">${CONSTELLATIONS[i][0]}<span class="mini"><i style="width:${h.filter(gagnee).length / h.length * 100}%"></i></span></button>`; }).join('')}</div>`;
+    <div class="legende"><h2 class="num">${ech(l.t)} <b>${n}/${hs.length}</b></h2><p>${nom}. ${l.but}</p><a class="lien" href="#regle-${c + 1}">Lire les règles</a></div>
+    <div class="rangee">${duCiel(cielDe(c)).map(i => { const h = haltes(i); return `<button type="button" data-ciel="${i}" id="ciel-${i}" aria-pressed="${i === c}" aria-label="${ech(constellation(i)[0])}, ${ech(LECONS[i].t)}">${constellation(i)[0]}<span class="mini"><i style="width:${h.filter(gagnee).length / h.length * 100}%"></i></span></button>`; }).join('')}</div>`;
 }
 /** Centre la constellation choisie dans la rangée du bas, sans bouger la page. */
 function centrerRangee() { const b = document.querySelector('.rangee [aria-pressed=true]'), z = b?.parentElement; if (z) z.scrollLeft = b.offsetLeft - z.offsetLeft - (z.clientWidth - b.clientWidth) / 2; }
@@ -450,7 +478,7 @@ function choisirCiel(c, focus) { const z = document.querySelector('.rangee')?.sc
 function pageChemin() {
   const ici = suivante(), faits = CHEMIN.filter(h => P.fait[h.id]).length, xpJour = P.jours[jour()] || 0;
   const sem = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i - 6); return `<span class="${P.jours[jour(i - 6)] ? 'fait' : ''}">${ico('feu')}${'DLMMJVS'[d.getDay()]}</span>`; }).join('');
-  return `<div class="hero">${decor()}<div><div class="mot"><h1>Apprends à parler comme un Khajiit</h1><p>${faits ? `${faits} étoile${faits > 1 ? 's' : ''} allumée${faits > 1 ? 's' : ''} sur ${CHEMIN.length}. La caravane t'attend près du feu.` : 'Allume les étoiles des douze constellations et apprends le ta\'agra, quelques minutes par jour.'}</p>
+  return `<div class="hero">${decor()}<div><div class="mot"><h1>Apprends à parler comme un Khajiit</h1><p>${faits ? `${faits} étoile${faits > 1 ? 's' : ''} allumée${faits > 1 ? 's' : ''} sur ${CHEMIN.length}. La caravane t'attend près du feu.` : `Allume les étoiles des ${LECONS.length} constellations et apprends le ta'agra, quelques minutes par jour.`}</p>
     <button type="button" class="btn" data-n="${ici ? ici.id : 'revision'}" id="reprendre">${!ici ? 'Réviser' : faits ? 'Reprendre la route' : 'Prendre la route'}</button>${P.genre ? '' : '<a class="btn doux" href="#apparence">Créer mon Khajiit</a>'}</div>${guide('calme', P)}</div></div>
   <section class="ciel" id="ciel" aria-label="Constellations">${leCiel()}</section>
   <div class="panneaux"><div class="carte"><h3>Quêtes du jour</h3>${quetesDuJour().map(q => `<div class="quete ${q.fait >= q.but ? 'fait' : ''}"><i></i><span>${q.texte}</span><b>${q.fait >= q.but ? 'Accomplie' : `${q.fait}/${q.but}`}</b></div>`).join('')}<p class="sens">${PRIME} pièces d'or par quête. Elles changent chaque nuit.</p></div>
@@ -532,7 +560,16 @@ const liste = l => `<div class="mots">${l.map(([t, f]) => `<div><span class="ta"
 const SONS = [['a, i, o', 'comme en français', 'gadana'], ['e', 'toujours « é »', 'tonshe'], ['u', '« ou »', 'urada'], ['ay', '« aï »', "dras'kay"], ['aa, ii', 'la même voyelle, tenue plus longtemps', 'jaadi'], ['j', '« dj », ou « j » tout court', 'jer'], ['kh', '« k » soufflé', 'khajiit'], ['q', '« k »', 'qara'], ['sh', '« ch »', 'bishu'], ['th', '« t » soufflé', 'fith'], ['s', 'toujours « ss »', 'yosan'], ['g', 'toujours dur, comme dans « gare »', 'magrus'], ['w', 'comme dans « oui »', 'warith'], ["'", 'une toute petite pause', "da'khe"]];
 function pageGrimoire(n) {
   return `<div class="page"><h1>Le grimoire</h1><p>Toutes les règles et tous les mots du voyage, étape par étape.</p><input type="search" id="cherche" placeholder="Chercher un mot, en français ou en ta'agra" aria-label="Chercher un mot"><div id="trouve"></div>
-  <div id="chapitres"><details><summary>Prononcer le ta'agra</summary><div><p>Aucun guide officiel n'existe. Voici la convention de ce site, pensée pour un francophone : une lettre, un son, et rien n'est muet.</p><table>${SONS.map(([l, s, m]) => `<tr><td class="ta">${l}</td><td>${s}</td><td><span class="ta">${boutonSon(m)}${m}</span> ${parole.sons(m)}</td></tr>`).join('')}</table><p>Les mots que personne n'a enregistrés sont lus par une voix de synthèse française : le « h » soufflé n'y est pas marqué, et il n'est pas exigé au micro.</p>${parole.studio ? '<p><a class="btn" href="#studio">Enregistrer ma voix</a></p>' : ''}</div></details>${LECONS.map((l, i) => `<details id="regle-${i + 1}" ${i + 1 === n || (!n && i === 0) ? 'open' : ''}><summary>${l.t}</summary><div>${l.body.map(b => `<p>${b}</p>`).join('')}${tableau(l)}${liste(l.voc)}<h3>Exemples</h3>${liste(l.ex)}</div></details>`).join('')}</div></div>`;
+  <div id="chapitres"><details><summary>Prononcer le ta'agra</summary><div><p>Aucun guide officiel n'existe. Voici la convention de ce site, pensée pour un francophone : une lettre, un son, et rien n'est muet.</p><table>${SONS.map(([l, s, m]) => `<tr><td class="ta">${l}</td><td>${s}</td><td><span class="ta">${boutonSon(m)}${m}</span> ${parole.sons(m)}</td></tr>`).join('')}</table><p>Les mots que personne n'a enregistrés sont lus par une voix de synthèse française : le « h » soufflé n'y est pas marqué, et il n'est pas exigé au micro.</p>${parole.studio ? '<p><a class="btn" href="#studio">Enregistrer ma voix</a></p>' : ''}</div></details>${Array.from({ length: NB_CIELS }, (_, k) => `${NB_CIELS > 1 ? `<h2 class="chapitre">${ech(nomCiel(k))}<small>${ech(sousCiel(k))}</small></h2>` : ''}${duCiel(k).map(i => { const ouvert = i + 1 === n || (!n && i === 0); return `<details id="regle-${i + 1}" data-lecon="${i}" ${ouvert ? 'open' : ''}><summary><span class="no">${i + 1}</span>${LECONS[i].t}</summary>${ouvert ? chapitre(i) : ''}</details>`; }).join('')}`).join('')}</div></div>`;
+}
+/** Règles, mots et exemples d'une leçon. Seul le volet ouvert est écrit avec la page ; les autres le sont à l'ouverture ou pendant les temps morts. */
+const chapitre = i => { const l = LECONS[i]; return `<div>${l.body.map(b => `<p>${b}</p>`).join('')}${tableau(l)}${liste(l.voc)}<h3>Exemples</h3>${liste(l.ex)}</div>`; };
+const plusTard = window.requestIdleCallback || setTimeout;
+/** Écrit les volets encore vides, un par temps mort : la page s'affiche tout de suite et la recherche du navigateur (Ctrl+F) finit par tout trouver. */
+function finirGrimoire() {
+  const d = [...document.querySelectorAll('#chapitres details[data-lecon]')].find(x => !x.querySelector(':scope > div'));
+  if (!d) return;
+  d.insertAdjacentHTML('beforeend', chapitre(+d.dataset.lecon)); plusTard(finirGrimoire);
 }
 function pageBoutique() {
   const moi = { ...P, genre: P.genre || 'homme' }, cc = champCoupe(P.genre), leRayon = lesRayons(P.genre)[rayon] ? rayon : 'courtes';
@@ -614,7 +651,7 @@ $('vue').addEventListener('submit', async ev => {
 const ST = { type: 'mots', i: 0, etat: '', msg: '', suite: false };
 const TEXTES = {
   mots: DICO.filter(v => dicible(v[0])),
-  phrases: [...new Map(LECONS.flatMap(phrases).filter(([t]) => dicible(t) && jetons(t).length > 1 && !DICO.some(v => parole.cle(v[0]) === parole.cle(t))).map(x => [parole.cle(x[0]), x])).values()]
+  phrases: (mots => [...new Map(LECONS.flatMap(phrases).filter(([t]) => dicible(t) && jetons(t).length > 1 && !mots.has(parole.cle(t))).map(x => [parole.cle(x[0]), x])).values()])(new Set(DICO.map(v => parole.cle(v[0]))))
 };
 const enregistre = t => !!parole.miennes[parole.cle(t)];
 function pageStudio() {
@@ -682,6 +719,7 @@ function afficher() {
   if (page === 'chemin') centrerRangee();
   if (page === 'compte' && compte.admin) compte.admins().then(majAdmins, () => {});
   if (regle) $(h)?.scrollIntoView();
+  if (page === 'grimoire') plusTard(finirGrimoire);
 }
 $('vue').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
@@ -724,10 +762,11 @@ $('vue').addEventListener('change', ev => {
   if (ev.target.id === 'micro-regl') { P.micro = !!ev.target.value; garder(); }
   if (ev.target.id === 'son') { P.son = !!ev.target.value; garder(); }
 });
+$('vue').addEventListener('toggle', ev => { const d = ev.target; if (d.open && d.dataset?.lecon && !d.querySelector(':scope > div')) d.insertAdjacentHTML('beforeend', chapitre(+d.dataset.lecon)); }, true);
 const plat = s => norm(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 $('vue').addEventListener('input', ev => {
   if (ev.target.id !== 'cherche') return;
-  const q = plat(ev.target.value), r = q ? LECONS.flatMap(l => l.voc).filter((v, i, t) => t.findIndex(w => w[0] === v[0]) === i && v.some(x => plat(x).includes(q))) : [];
+  const q = plat(ev.target.value), r = q ? LECONS.flatMap(l => l.voc).filter((v, i, t) => v.some(x => plat(x).includes(q)) && t.findIndex(w => w[0] === v[0]) === i) : [];
   $('chapitres').hidden = !!q;
   $('trouve').innerHTML = q ? (r.length ? liste(r) : '<p>Aucun mot trouvé dans les leçons.</p>') : '';
 });
