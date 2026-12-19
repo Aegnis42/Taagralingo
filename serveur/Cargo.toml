@@ -1,0 +1,26 @@
+[package]
+name = "voie-des-lunes"
+version = "0.1.0"
+edition = "2021"
+description = "Serveur du site La Voie des Lunes : pages, comptes des joueurs et prononciation"
+
+[dependencies]
+argon2 = "0.5"
+base64 = "0.22"
+getrandom = "0.2"
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde_json = "1"
+sha2 = "0.10"
+tiny_http = "0.12"
+
+# Écoute : Whisper en pur Rust.
+candle-core = "0.11.1"
+candle-nn = "0.11.1"
+candle-transformers = "0.11.1"
+
+# Voix de synthèse de Windows ; sous Linux, le programme espeak-ng la remplace.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "=0.58.0", features = ["Foundation", "Foundation_Collections", "Media_SpeechSynthesis", "Storage_Streams"] }
+
+[profile.release]
+opt-level = 3

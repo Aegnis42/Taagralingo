@@ -1,0 +1,25 @@
+# Ce dépôt ne contient que le site « La Voie des Lunes » et son serveur.
+# Le reste du dossier (traducteur, cours, alchimie, modèles) reste sur ce PC.
+/*
+!/.gitignore
+!/.gitattributes
+!/.dockerignore
+!/.github
+!/Dockerfile
+!/railway.json
+!/site
+!/serveur
+!/voix
+
+# Comptes des joueurs : jamais en ligne.
+/serveur/donnees
+/serveur/target
+*.db
+*.db-*
+*.tmp
+.env*
+
+# Compilation du traducteur et copies retéléchargeables (déjà couvertes par /*).
+/target
+/data/dictionnaire_taagra.html
+/modeles

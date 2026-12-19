@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La Voie des Lunes</title>
+<meta name="claude:search" content="Un jeu pour apprendre le ta'agra, la langue des Khajiits, en français. On suit une piste de caravane en douze étapes faites de leçons courtes : choix, paires, phrases à remettre en ordre, mots à écrire, épreuves. Le voyageur gagne des pièces, garde une série de jours, habille sa mascotte khajiit et consulte un grimoire de règles. Un compte facultatif enregistre sa progression. Décor médiéval fantastique de désert, deux lunes au crépuscule. Application de langue, vocabulaire, leçons ludiques.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="barre">
+  <a class="marque" href="#chemin">La Voie des Lunes</a>
+  <nav id="menu" aria-label="Pages">
+    <a href="#chemin">Chemin</a><a href="#revision">Révision</a><a href="#grimoire">Grimoire</a><a href="#boutique">Boutique</a>
+  </nav>
+  <div id="compteurs" aria-label="Progression"></div>
+  <a id="lien-compte" href="#compte">Compte</a>
+</header>
+<main id="vue"></main>
+<footer>
+  <p>Vocabulaire et règles d'après le dictionnaire de <a href="https://www.taagra.com">taagra.com</a>. Projet de fan, sans lien avec Bethesda Softworks. <span id="ou"></span></p>
+  <button type="button" class="lien" id="sauvegarde">Sauvegarder ou transférer ma progression</button>
+</footer>
+<section id="lecon" hidden aria-label="Leçon en cours"></section>
+<dialog id="boite"></dialog>
+<script src="lecons.js"></script>
+<script src="dessins.js"></script>
+<script src="comptes.js"></script>
+<script src="parole.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
