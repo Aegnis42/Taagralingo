@@ -31,5 +31,7 @@ COPY --from=construction /modele /app/modeles/whisper-small
 COPY --from=construction /src/serveur/target/release/voie-des-lunes /app/voie-des-lunes
 COPY voix /app/voix
 ENV TAAGRA_WHISPER=/app/modeles/whisper-small VOIE_VOIX=/app/voix VOIE_DONNEES=/donnees VOIE_HTTPS=1 PORT=8080
+# Les machines d'hébergement annoncent tous leurs cœurs : sans limite, Whisper s'étouffe.
+ENV RAYON_NUM_THREADS=8
 EXPOSE 8080
 CMD ["/app/voie-des-lunes"]

@@ -224,8 +224,11 @@ impl Parole {
         let (note, mots) = noter(attendu, &t);
         // La prise du studio fait foi aussi : qui parle comme elle a juste.
         let comme = !t.is_empty() && ressemblance(&self.reference(attendu), &t) >= COMME_LE_MODELE;
-        let mots: Vec<Value> = mots.into_iter().map(|(m, n)| json!([m, comme || n >= MOT_JUSTE])).collect();
-        Ok(json!({ "entendu": !t.is_empty(), "ok": comme || reussi(attendu, note, parmi, &t), "mots": mots }))
+        let ok = comme || reussi(attendu, note, parmi, &t);
+        // Un mot seul qui est accepté ne doit pas s'afficher en rouge.
+        let tout = comme || (ok && mots.len() == 1);
+        let mots: Vec<Value> = mots.into_iter().map(|(m, n)| json!([m, tout || n >= MOT_JUSTE])).collect();
+        Ok(json!({ "entendu": !t.is_empty(), "ok": ok, "mots": mots }))
     }
 }
 

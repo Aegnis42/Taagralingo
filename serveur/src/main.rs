@@ -307,6 +307,8 @@ fn lancer() -> Result<(), String> {
     let reg = Arc::new(Reglages { local, https: std::env::var_os("VOIE_HTTPS").is_some(), limites: Mutex::default() });
 
     println!("La Voie des Lunes : {url}");
+    let fils = std::thread::available_parallelism().map_or(0, |n| n.get());
+    println!("Calcul : {fils} fils possibles, RAYON_NUM_THREADS = {}", std::env::var("RAYON_NUM_THREADS").unwrap_or_else(|_| "automatique".into()));
     println!("Comptes : {}", dossier.join("comptes.db").display());
     if local {
         println!("Garde cette fenêtre ouverte pendant que tu joues. Ctrl+C pour arrêter.");
