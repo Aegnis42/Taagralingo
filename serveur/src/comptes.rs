@@ -393,10 +393,12 @@ impl Comptes {
                         .iter()
                         .filter_map(|c| p[*c].as_str().filter(|v| v.len() <= 16).map(|v| (c.to_string(), json!(v))))
                         .collect();
-                    // Nouveaux designs : la couleur portée sur la tête choisie, et elle seule.
+                    // Nouveaux designs : la couleur portée sur la tête choisie et celle de ses yeux, et elles seules.
                     let tete = allure.get("tete").and_then(Value::as_str).unwrap_or("").to_string();
-                    if let Some(robe) = p["robes"][tete.as_str()].as_str().filter(|v| v.len() <= 16) {
-                        allure.insert("robes".into(), Value::Object([(tete, json!(robe))].into_iter().collect()));
+                    for champ in ["robes", "iris"] {
+                        if let Some(v) = p[champ][tete.as_str()].as_str().filter(|v| !v.is_empty() && v.len() <= 16) {
+                            allure.insert(champ.into(), Value::Object([(tete.clone(), json!(v))].into_iter().collect()));
+                        }
                     }
                     lignes.push((n, id, json!({ "nom": nom, "points": n, "xp": p["xp"].as_f64().unwrap_or(0.0), "allure": allure })));
                 }
@@ -571,16 +573,18 @@ mod tests {
         let t = 20_806 * 86_400; // samedi 19 décembre 2026
         let jouer = |nom: &str, p: Value| c.traiter("POST", "/api/inscription", None, &json!({ "nom": nom, "mdp": "sucre-de-lune", "progression": p })).jeton.unwrap();
         let a = jouer("Ahkari", json!({ "xp": 300, "jours": { "2026-12-14": 40, "2026-12-19": 10, "2026-12-13": 500 }, "pelage": "roux", "cape": 3, "yeux": "x".repeat(40), "rates": { "secret": 1 } }));
-        jouer("Shavari", json!({ "jours": { "2026-12-18": 60, "2026-12-21": 900 }, "tete": "tigree", "robes": { "tigree": "06", "siamoise": "10", "longue": "x".repeat(40) } }));
+        jouer("Shavari", json!({ "jours": { "2026-12-18": 60, "2026-12-21": 900 }, "tete": "tigree", "robes": { "tigree": "06", "siamoise": "10", "longue": "x".repeat(40) }, "iris": { "tigree": "bleu", "siamoise": "ambre" } }));
+        jouer("Dro'zira", json!({ "jours": { "2026-12-18": 20 }, "tete": "siamoise", "robes": { "siamoise": "" }, "iris": { "siamoise": "x".repeat(40), "tigree": "bleu" } }));
         jouer("Tricheur", json!({ "jours": { "2026-12-15": 1e30, "2026-12-16": -50, "2026-12-17": "beaucoup" } }));
         jouer("Discret", json!({ "jours": { "2026-12-15": 999 }, "discret": true }));
         jouer("Absent", json!({}));
         let r = c.classement(Some(&a), t).unwrap().corps;
         let noms: Vec<_> = r["joueurs"].as_array().unwrap().iter().map(|j| (j["rang"].as_i64().unwrap(), j["nom"].as_str().unwrap(), j["points"].as_i64().unwrap())).collect();
-        assert_eq!(noms, [(1, "Tricheur", 1000), (2, "Shavari", 60), (3, "Ahkari", 50)]);
-        assert_eq!((r["moi"]["rang"].as_i64(), r["nombre"].as_i64(), r["gagnant"]["nom"].as_str()), (Some(3), Some(3), Some("Ahkari")));
+        assert_eq!(noms, [(1, "Tricheur", 1000), (2, "Shavari", 60), (3, "Ahkari", 50), (4, "Dro'zira", 20)]);
+        assert_eq!((r["moi"]["rang"].as_i64(), r["nombre"].as_i64(), r["gagnant"]["nom"].as_str()), (Some(3), Some(4), Some("Ahkari")));
         assert_eq!(r["moi"]["allure"], json!({ "pelage": "roux" }));
-        assert_eq!(r["joueurs"][1]["allure"], json!({ "tete": "tigree", "robes": { "tigree": "06" } }));
+        assert_eq!(r["joueurs"][1]["allure"], json!({ "tete": "tigree", "robes": { "tigree": "06" }, "iris": { "tigree": "bleu" } }));
+        assert_eq!(r["joueurs"][3]["allure"], json!({ "tete": "siamoise" }));
         assert_eq!(r["reste"], 2 * 86_400 - 3600);
         let visiteur = c.classement(None, t).unwrap().corps;
         assert!(visiteur["moi"].is_null() && !visiteur.to_string().contains("secret") && !visiteur.to_string().contains("Discret"));

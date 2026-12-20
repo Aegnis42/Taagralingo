@@ -1,5 +1,6 @@
 // Le Khajiit du joueur, en calques superposés : pelage, yeux, coiffure teinte.
-// Les têtes d'avant sont peintes, pelage et yeux à part ; les nouveaux designs sont dessinés d'une pièce, sans coiffure (voir ROBES).
+// Les têtes d'avant sont peintes, pelage et yeux à part ; les nouveaux designs sont dessinés d'une pièce, sans coiffure (voir ROBES),
+// et un calque repeint leurs yeux quand on leur choisit une autre couleur (voir YEUX_DESSINES).
 // Images : images/g (grandes) et images/v (vignettes), même cadre pour tous les calques.
 
 /** À augmenter quand des images changent : les navigateurs les gardent un an. */
@@ -31,6 +32,9 @@ const YEUX = {
   ambre: ['Ambre', '#f2b25a', '#a8621e'], orange: ['Orange', '#e8a163', '#9a5226'], dore: ['Doré', '#cfcb92', '#7d7843'], olive: ['Olive', '#c3cb86', '#6c763a'], turquoise: ['Turquoise', '#a9d6cf', '#4a8580'],
   glace: ['Glace', '#dbe3ee', '#8793a8'], azur: ['Azur', '#c3d6e6', '#6c8ba6'], bleu: ['Bleu', '#9db4dc', '#4f6ba3'], violette: ['Violette', '#b79bc4', '#6b4c7d'], vairons: ['Vairons', '#e8a163', '#9a5226', '#c3d6e6', '#6c8ba6']
 };
+/** Yeux des nouveaux designs tels qu'ils sont dessinés : [centre, bord] de leur pastille. Les couleurs de YEUX s'y posent par un calque qui
+ *  repeint l'iris (images « tête-yeux-numéro du pelage-couleur »). Le choix se garde par tête dans le champ « iris » ; vide : yeux dessinés. */
+const YEUX_DESSINES = { tigree: ['#b9c38d', '#5d8a6d'], siamoise: ['#a8cfee', '#5b8fc4'] };
 /** Teinte des cheveux : [numéro, nom, ombre, milieu, lumière], mêmes numéros que les pelages dont elles viennent. */
 const TEINTES_POIL = [
   ['04', 'Noir', '#231815', '#332723', '#53433f'], ['07', 'Corbeau', '#261c19', '#382d2a', '#5a4b47'], ['14', 'Ardoise', '#261c19', '#392e2b', '#5d4f4a'], ['09', 'Gris cendré', '#312420', '#4e3f3b', '#7c6a65'],
@@ -80,10 +84,13 @@ function apparence(a) {
   const lire = (champ, liste, defaut) => { const v = Object.hasOwn(ANCIENS[champ] || {}, a[champ]) ? ANCIENS[champ][a[champ]] : a[champ]; return v === '' || (typeof v === 'string' && Object.hasOwn(liste, v)) ? v : defaut; };
   const parNumero = l => Object.fromEntries(l.map(c => [c[0], c]));
   const choisies = a.robes && typeof a.robes === 'object' ? a.robes : {}, robes = Object.fromEntries(Object.entries(ROBES).filter(([t, l]) => Object.hasOwn(choisies, t) && l.some(r => r[0] === choisies[t])).map(([t]) => [t, choisies[t]]));
-  return { genre: a.genre === 'femme' || a.genre === 'homme' ? a.genre : '', pelage: lire('pelage', PELAGES, '') || 'roux', yeux: lire('yeux', YEUX, '') || 'ambre', tete: typeof a.tete === 'string' && (Object.hasOwn(TETES, a.tete) || Object.hasOwn(TETES_FEMME, a.tete)) ? a.tete : 'classique', robes, coupe: lire('coupe', parNumero(COUPES), 'B14'), coiffe: lire('coiffe', parNumero(COUPES_FEMME), 'FB18'), teinte: lire('teinte', parNumero(TEINTES_POIL), '') };
+  const voulus = a.iris && typeof a.iris === 'object' ? a.iris : {}, iris = Object.fromEntries(Object.keys(ROBES).filter(t => Object.hasOwn(voulus, t) && (voulus[t] === '' || (typeof voulus[t] === 'string' && Object.hasOwn(YEUX, voulus[t])))).map(t => [t, voulus[t]]));
+  return { genre: a.genre === 'femme' || a.genre === 'homme' ? a.genre : '', pelage: lire('pelage', PELAGES, '') || 'roux', yeux: lire('yeux', YEUX, '') || 'ambre', tete: typeof a.tete === 'string' && (Object.hasOwn(TETES, a.tete) || Object.hasOwn(TETES_FEMME, a.tete)) ? a.tete : 'classique', robes, iris, coupe: lire('coupe', parNumero(COUPES), 'B14'), coiffe: lire('coiffe', parNumero(COUPES_FEMME), 'FB18'), teinte: lire('teinte', parNumero(TEINTES_POIL), '') };
 }
 /** La robe portée sur cette tête : celle choisie, sinon la première, offerte. Rien pour une tête d'avant. */
 const laRobe = (p, tete = laTete(p)) => ROBES[tete] && (ROBES[tete].find(r => r[0] === p.robes?.[tete]) || ROBES[tete][0]);
+/** La couleur d'yeux choisie pour cette tête, si c'est un nouveau design : une clé de YEUX, ou rien pour les yeux dessinés. */
+const lIris = (p, tete = laTete(p)) => (ROBES[tete] && p.iris?.[tete]) || '';
 /** Vrai si cette tête porte des coiffures : toutes, sauf les nouveaux designs pour l'instant. */
 const coiffable = p => !ROBES[laTete(p)];
 /** Ce qui change dans l'apparence quand on porte cet article : une robe (et sa tête) ou une coiffure. */
@@ -92,9 +99,9 @@ const porter = (id, a) => { const r = ROBES_VENDUES.find(x => x[0] === id); retu
 const lePelage = p => { const tete = laTete(p), robe = laRobe(p, tete); return robe ? [`${lesTetes(p.genre)[tete][0]} ${robe[1].toLowerCase()}`, robe[0]] : tete === 'classique' || p.genre === 'femme' ? PELAGES[p.pelage] : PELAGES[p.pelage].slice(2); };
 /** Le personnage. humeur : calme, joie ou triste ; petit : vignette cadrée sur la tête. */
 function guide(humeur = 'calme', a = {}, petit = false) {
-  const p = apparence(a), femme = p.genre === 'femme', tete = laTete(p), robe = laRobe(p, tete), [nom, n] = lePelage(p), coupe = p[champCoupe(p.genre)], debut = lesTetes(p.genre)[tete][1];
+  const p = apparence(a), femme = p.genre === 'femme', tete = laTete(p), robe = laRobe(p, tete), [nom, n] = lePelage(p), coupe = p[champCoupe(p.genre)], debut = lesTetes(p.genre)[tete][1], iris = lIris(p, tete);
   const oreilles = femme ? tete === 'fauve' : tete !== 'classique'; // ailleurs, la coiffure laisse déjà la place aux oreilles
   const calque = (f, c = '') => `<img${c} src="images/${petit ? 'v' : 'g'}/${f}.webp?v=${VERSION_IMAGES}" alt="" draggable="false"${petit ? ' loading="lazy"' : ''}>`;
   const cheveux = coupe && !robe ? calque(`${femme ? 'f' : 'h'}-coupe-${coupe.slice(-3)}-${p.teinte || PELAGES[p.pelage][1]}`, ` class="${femme ? 'tf' : 't'}-${tete}"`) + (oreilles ? calque(`${debut}-oreilles-${n}`) : '') : '';
-  return `<span class="guide ${humeur}${petit ? ' petit' : ''}" role="img" aria-label="Khajiit, ${femme ? 'femme' : 'homme'}, ${nom.toLowerCase()}${humeur === 'joie' ? ', heureux de toi' : humeur === 'triste' ? ', déçu avec toi' : ''}"><span>${calque(`${debut}-pelage-${n}`)}${robe ? '' : calque(`${debut}-yeux-${p.yeux}`)}${cheveux}</span></span>`;
+  return `<span class="guide ${humeur}${petit ? ' petit' : ''}" role="img" aria-label="Khajiit, ${femme ? 'femme' : 'homme'}, ${nom.toLowerCase()}${humeur === 'joie' ? ', heureux de toi' : humeur === 'triste' ? ', déçu avec toi' : ''}"><span>${calque(`${debut}-pelage-${n}`)}${robe ? (iris ? calque(`${debut}-yeux-${n}-${iris}`) : '') : calque(`${debut}-yeux-${p.yeux}`)}${cheveux}</span></span>`;
 }

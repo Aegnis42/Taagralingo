@@ -28,7 +28,7 @@ function fusion(a, b) {
   a = nettoyer(a); b = nettoyer(b);
   const max = (x, y) => { const r = { ...x }; for (const k in y) r[k] = Math.max(r[k] || 0, y[k]); return r; };
   return { ...a, fait: max(a.fait, b.fait), coffres: max(a.coffres, b.coffres), jours: max(a.jours, b.jours), rates: max(a.rates, b.rates), pieces: Math.max(a.pieces, b.pieces), rendu: Math.max(a.rendu, b.rendu), xp: Math.max(a.xp, b.xp), atouts: ATOUTS.map(x => x[0]).filter(x => a.atouts.includes(x) || b.atouts.includes(x)),
-    total: max(a.total, b.total), succes: max(a.succes, b.succes), quetes: max(a.quetes, b.quetes), auj: a.auj.d === b.auj.d ? { ...max(a.auj, b.auj), d: a.auj.d } : a.auj.d > b.auj.d ? a.auj : b.auj, achats: [...new Set([...a.achats, ...b.achats])], but: b.but, son: b.son, micro: b.micro, discret: b.discret, ...(b.genre ? { genre: b.genre, tete: b.tete, pelage: b.pelage, yeux: b.yeux, coupe: b.coupe, coiffe: b.coiffe, teinte: b.teinte, robes: { ...a.robes, ...b.robes } } : {}) };
+    total: max(a.total, b.total), succes: max(a.succes, b.succes), quetes: max(a.quetes, b.quetes), auj: a.auj.d === b.auj.d ? { ...max(a.auj, b.auj), d: a.auj.d } : a.auj.d > b.auj.d ? a.auj : b.auj, achats: [...new Set([...a.achats, ...b.achats])], but: b.but, son: b.son, micro: b.micro, discret: b.discret, ...(b.genre ? { genre: b.genre, tete: b.tete, pelage: b.pelage, yeux: b.yeux, coupe: b.coupe, coiffe: b.coiffe, teinte: b.teinte, robes: { ...a.robes, ...b.robes }, iris: { ...a.iris, ...b.iris } } : {}) };
 }
 /** Habits de l'ancien personnage, repris par le marchand : leur prix est rendu une fois, à la lecture. */
 const REPRIS = { turquoise: 40, safran: 70, nuit: 100, ombre: 150, ecailles: 200, royale: 300, bandeau: 30, fleurs: 50, turban: 60, sorcier: 120, capuche: 140, casque: 180, couronne: 250, pendants: 50, plumes: 70, chainette: 110, septum: 40, cacheoeil: 90, foulard: 100, lunettes: 120, peinture: 40, tatouage: 130, crocs: 60, perles: 80, amulette: 160 };
@@ -521,12 +521,13 @@ function pageApparence() {
   const g = P.genre || 'homme', moi = { ...P, genre: g, tete: laTete({ ...P, genre: g }) }, cc = champCoupe(g), e = essai && A_VENDRE.find(x => x[0] === essai);
   const vu = e ? { ...moi, ...porter(e[0], moi) } : moi, robes = ROBES[moi.tete]; // vu : le portrait, article essayé compris
   const coiffures = coiffable(moi), volet = coiffures ? onglet : 'corps';
-  const choix = (champ, id, contenu, nom) => `<button type="button" id="ap-${champ}-${id}" data-ap="${champ}" data-v="${id}" aria-pressed="${(champ === 'robe' ? laRobe(vu)[0] : champ === cc ? vu[cc] : moi[champ]) === id}">${contenu}<span>${nom}</span></button>`;
+  const choix = (champ, id, contenu, nom) => `<button type="button" id="ap-${champ}-${id}" data-ap="${champ}" data-v="${id}" aria-pressed="${(champ === 'robe' ? laRobe(vu)[0] : champ === 'iris' ? lIris(moi) : champ === cc ? vu[cc] : moi[champ]) === id}">${contenu}<span>${nom}</span></button>`;
   const aVendre = (id, nom, prix) => P.achats.includes(id) ? nom : `${nom} <b class="prix">${ico('piece')}${prix}</b>`;
   const corps = {
     corps: () => `<h3>Genre</h3><div class="options">${Object.entries(GENRES).map(([k, t]) => choix('genre', k, guide('calme', { ...moi, genre: k }, true), t)).join('')}</div>
     <h3>Tête</h3><div class="options">${Object.entries(lesTetes(g)).map(([k, t]) => choix('tete', k, guide('calme', { ...moi, tete: k }, true), t[0])).join('')}</div>${robes
-      ? `<h3>Pelage</h3><div class="options">${robes.map(([n, nom, prix]) => choix('robe', n, guide('calme', { ...moi, robes: { ...moi.robes, [moi.tete]: n } }, true), aVendre(`${moi.tete}-${n}`, nom, prix))).join('')}</div>`
+      ? `<h3>Yeux</h3><div class="options teintes">${choix('iris', '', oeil(...YEUX_DESSINES[moi.tete]), 'Naturels')}${Object.entries(YEUX).map(([k, y]) => choix('iris', k, oeil(y[1], y[2]) + (y[3] ? oeil(y[3], y[4]) : ''), y[0])).join('')}</div>
+    <h3>Pelage</h3><div class="options">${robes.map(([n, nom, prix]) => choix('robe', n, guide('calme', { ...moi, robes: { ...moi.robes, [moi.tete]: n } }, true), aVendre(`${moi.tete}-${n}`, nom, prix))).join('')}</div>`
       : `<h3>Yeux</h3><div class="options teintes">${Object.entries(YEUX).map(([k, y]) => choix('yeux', k, oeil(y[1], y[2]) + (y[3] ? oeil(y[3], y[4]) : ''), y[0])).join('')}</div>
     <h3>Pelage</h3><div class="options">${Object.keys(PELAGES).map(k => choix('pelage', k, guide('calme', { ...moi, pelage: k }, true), lePelage({ ...moi, pelage: k })[0])).join('')}</div>`}`,
     coupe: () => `<h3>Couleur</h3><div class="options teintes">${choix('teinte', '', '', 'Comme le pelage')}${TEINTES_POIL.map(([k, nom, f, b, c]) => choix('teinte', k, `<i style="background:linear-gradient(135deg,${c},${b} 55%,${f})"></i>`, nom)).join('')}</div>
@@ -545,13 +546,14 @@ function changerApparence(champ, v) {
   if (champ === 'reposer') { const e = essai; essai = null; return surPlace(boutonArticle(e)); }
   const tete = laTete(P), article = champ === 'robe' ? `${tete}-${v}` : champ === champCoupe(P.genre) ? v : '';
   if (article && !P.achats.includes(article)) { essai = article; surPlace(`ap-${champ}-${v}`); if (innerWidth <= 880) document.querySelector('.portrait').scrollIntoView({ block: 'center' }); return; }
-  if (champ !== 'teinte') essai = null; // la couleur se choisit aussi pendant un essai
+  if (champ !== 'teinte' && champ !== 'iris') essai = null; // les couleurs se choisissent aussi pendant un essai
   if (champ === 'hasard') {
     const un = l => l[Math.random() * l.length | 0];
     const genre = un(Object.keys(GENRES)), t = un(Object.keys(lesTetes(genre)));
-    if (ROBES[t]) P.robes = { ...P.robes, [t]: un(ROBES[t].map(r => r[0]).filter(n => P.achats.includes(`${t}-${n}`))) };
+    if (ROBES[t]) { P.robes = { ...P.robes, [t]: un(ROBES[t].map(r => r[0]).filter(n => P.achats.includes(`${t}-${n}`))) }; P.iris = { ...P.iris, [t]: un(['', '', ...Object.keys(YEUX)]) }; }
     Object.assign(P, { genre, tete: t, pelage: un(Object.keys(PELAGES)), yeux: un(Object.keys(YEUX)), coupe: un(['', ...COUPES.map(c => c[0]).filter(c => P.achats.includes(c))]), coiffe: un(['', ...COUPES_FEMME.map(c => c[0]).filter(c => P.achats.includes(c))]), teinte: un(['', '', ...TEINTES_POIL.map(t => t[0])]) });
   } else if (champ === 'robe') P.robes = { ...P.robes, [tete]: v };
+  else if (champ === 'iris') P.iris = { ...P.iris, [tete]: v };
   else { P[champ] = v; P.genre ||= 'homme'; }
   garder(); surPlace(champ === 'hasard' ? 'ap-hasard' : `ap-${champ}-${v}`);
 }
