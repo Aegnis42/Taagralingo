@@ -15,8 +15,6 @@ function nettoyer(d) {
   d = o(d);
   const eus = [...new Set(Array.isArray(d.achats) ? d.achats : [])], achats = [...A_VENDRE.filter(e => !e[2]).map(e => e[0]), ...eus.filter(x => A_VENDRE.some(e => e[0] === x))];
   const rendu = eus.reduce((t, x) => t + (Object.hasOwn(REPRIS, x) ? REPRIS[x] : 0), 0), allure = apparence(d);
-  if (allure.coupe && !achats.includes(allure.coupe)) allure.coupe = 'B14';
-  if (allure.coiffe && !achats.includes(allure.coiffe)) allure.coiffe = 'FB18';
   for (const [t, n] of Object.entries(allure.robes)) if (!achats.includes(`${t}-${n}`)) delete allure.robes[t];
   return { fait: nombres(d.fait), coffres: nombres(d.coffres), jours: nombres(d.jours), rates: nombres(d.rates), pieces: n(d.pieces) + rendu, rendu: n(d.rendu) + rendu, xp: n(d.xp), but: [15, 30, 60].includes(d.but) ? d.but : 30,
     discret: d.discret === true, ...allure,
@@ -28,10 +26,13 @@ function fusion(a, b) {
   a = nettoyer(a); b = nettoyer(b);
   const max = (x, y) => { const r = { ...x }; for (const k in y) r[k] = Math.max(r[k] || 0, y[k]); return r; };
   return { ...a, fait: max(a.fait, b.fait), coffres: max(a.coffres, b.coffres), jours: max(a.jours, b.jours), rates: max(a.rates, b.rates), pieces: Math.max(a.pieces, b.pieces), rendu: Math.max(a.rendu, b.rendu), xp: Math.max(a.xp, b.xp), atouts: ATOUTS.map(x => x[0]).filter(x => a.atouts.includes(x) || b.atouts.includes(x)),
-    total: max(a.total, b.total), succes: max(a.succes, b.succes), quetes: max(a.quetes, b.quetes), auj: a.auj.d === b.auj.d ? { ...max(a.auj, b.auj), d: a.auj.d } : a.auj.d > b.auj.d ? a.auj : b.auj, achats: [...new Set([...a.achats, ...b.achats])], but: b.but, son: b.son, micro: b.micro, discret: b.discret, ...(b.genre ? { genre: b.genre, tete: b.tete, pelage: b.pelage, yeux: b.yeux, coupe: b.coupe, coiffe: b.coiffe, teinte: b.teinte, robes: { ...a.robes, ...b.robes }, iris: { ...a.iris, ...b.iris } } : {}) };
+    total: max(a.total, b.total), succes: max(a.succes, b.succes), quetes: max(a.quetes, b.quetes), auj: a.auj.d === b.auj.d ? { ...max(a.auj, b.auj), d: a.auj.d } : a.auj.d > b.auj.d ? a.auj : b.auj, achats: [...new Set([...a.achats, ...b.achats])], but: b.but, son: b.son, micro: b.micro, discret: b.discret, ...(b.tete || !a.tete ? { genre: b.genre || a.genre, tete: b.tete } : {}), robes: { ...a.robes, ...b.robes }, iris: { ...a.iris, ...b.iris } };
 }
-/** Habits de l'ancien personnage, repris par le marchand : leur prix est rendu une fois, à la lecture. */
-const REPRIS = { turquoise: 40, safran: 70, nuit: 100, ombre: 150, ecailles: 200, royale: 300, bandeau: 30, fleurs: 50, turban: 60, sorcier: 120, capuche: 140, casque: 180, couronne: 250, pendants: 50, plumes: 70, chainette: 110, septum: 40, cacheoeil: 90, foulard: 100, lunettes: 120, peinture: 40, tatouage: 130, crocs: 60, perles: 80, amulette: 160 };
+/** Ce que le marchand ne vend plus et a repris : les habits du premier personnage, puis les coiffures des anciennes têtes.
+ *  Leur prix est rendu une fois, à la lecture. */
+const REPRIS = { turquoise: 40, safran: 70, nuit: 100, ombre: 150, ecailles: 200, royale: 300, bandeau: 30, fleurs: 50, turban: 60, sorcier: 120, capuche: 140, casque: 180, couronne: 250, pendants: 50, plumes: 70, chainette: 110, septum: 40, cacheoeil: 90, foulard: 100, lunettes: 120, peinture: 40, tatouage: 130, crocs: 60, perles: 80, amulette: 160 ,
+  A14: 30, B02: 50, B03: 50, B18: 50, A08: 50, B08: 60, B12: 60, A03: 60, B07: 70, B05: 80, B09: 80, B06: 90, B15: 100, B16: 100, A15: 160, A05: 180, A04: 40, A01: 40, B10: 90, B13: 90, A07: 110, A18: 120, A12: 130, A10: 140, A13: 150, A06: 160, A11: 170, B17: 200, A17: 250,
+  FA12: 60, FA04: 90, FA07: 110, FB02: 70, FA14: 70, FB08: 80, FB12: 90, FA16: 100, FA02: 100, FA10: 110, FA08: 120, FB15: 130, FA06: 90, FB09: 90, FB07: 130, FA18: 140, FA15: 150, FA11: 160, FA01: 170, FB17: 200, FB03: 70, FB16: 120, FA03: 130, FB13: 150, FA09: 150, FB05: 160, FB10: 170, FA13: 190, FA05: 250 };
 /** Atouts : [id, branche, nom, effet]. Le second de chaque branche demande le premier. Un point par niveau gagné. */
 const ATOUTS = [['vigueur', 'Corps', 'Vigueur', 'Une vie de plus à chaque leçon'], ['ours', 'Corps', "Cœur d'ours", 'Encore une vie de plus'],
   ['flair', 'Esprit', 'Flair', 'Une fois par leçon, écarte des mauvaises réponses'], ['elan', 'Esprit', 'Élan', "Double l'expérience des enchaînements"],
@@ -93,7 +94,7 @@ const SUCCES = [['pas', 'Premiers pas', 'Termine une leçon', () => Object.keys(
   ['trois', 'Trois nuits', 'Joue 3 jours de suite', () => serie() >= 3], ['sept', 'Sept nuits', 'Joue 7 jours de suite', () => serie() >= 7], ['lune', 'Une lune entière', 'Joue 30 jours de suite', () => serie() >= 30],
   ['voix', 'Voix du désert', 'Prononce 10 fois juste au micro', () => P.total.voix >= 10], ['quetes', 'Parole tenue', 'Accomplis 10 quêtes', () => P.total.quetes >= 10],
   ['podium', 'Sur le podium', 'Entre dans les 3 premiers de la semaine, à 3 joueurs au moins', () => classe?.moi?.rang <= 3 && classe.nombre >= 3],
-  ['niveau', 'Griffe confirmée', 'Atteins le niveau 10', () => niveau().n >= 10], ['garde', 'Garde-robe', 'Achète 5 coiffures', () => TOUTES_COUPES.filter(x => x[2] && P.achats.includes(x[0])).length >= 5]];
+  ['niveau', 'Griffe confirmée', 'Atteins le niveau 10', () => niveau().n >= 10], ['garde', 'Garde-robe', 'Achète 5 pelages', () => ROBES_VENDUES.filter(x => x[2] && P.achats.includes(x[0])).length >= 5]];
 let classe = null; // dernier classement reçu
 /** Bandeau à la manière du jeu, un à la fois. */
 const file = [];
@@ -480,7 +481,7 @@ function pageChemin() {
   const ici = suivante(), faits = CHEMIN.filter(h => P.fait[h.id]).length, xpJour = P.jours[jour()] || 0;
   const sem = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i - 6); return `<span class="${P.jours[jour(i - 6)] ? 'fait' : ''}">${ico('feu')}${'DLMMJVS'[d.getDay()]}</span>`; }).join('');
   return `<div class="hero">${decor()}<div><div class="mot"><h1>Apprends à parler comme un Khajiit</h1><p>${faits ? `${faits} étoile${faits > 1 ? 's' : ''} allumée${faits > 1 ? 's' : ''} sur ${CHEMIN.length}. La caravane t'attend près du feu.` : `Allume les étoiles des ${LECONS.length} constellations et apprends le ta'agra, quelques minutes par jour.`}</p>
-    <button type="button" class="btn" data-n="${ici ? ici.id : 'revision'}" id="reprendre">${!ici ? 'Réviser' : faits ? 'Reprendre la route' : 'Prendre la route'}</button>${P.genre ? '' : '<a class="btn doux" href="#apparence">Créer mon Khajiit</a>'}</div>${guide('calme', P)}</div></div>
+    <button type="button" class="btn" data-n="${ici ? ici.id : 'revision'}" id="reprendre">${!ici ? 'Réviser' : faits ? 'Reprendre la route' : 'Prendre la route'}</button>${P.tete ? '' : '<a class="btn doux" href="#apparence">Créer mon Khajiit</a>'}</div>${guide('calme', P)}</div></div>
   <section class="ciel" id="ciel" aria-label="Constellations">${leCiel()}</section>
   <div class="panneaux"><div class="carte"><h3>Quêtes du jour</h3>${quetesDuJour().map(q => `<div class="quete ${q.fait >= q.but ? 'fait' : ''}"><i></i><span>${q.texte}</span><b>${q.fait >= q.but ? 'Accomplie' : `${q.fait}/${q.but}`}</b></div>`).join('')}<p class="sens">${PRIME} pièces d'or par quête. Elles changent chaque nuit.</p></div>
     <div class="carte"><h3>Objectif du jour</h3><div class="jauge or"><i style="width:${Math.min(100, xpJour / P.but * 100)}%"></i></div><p>${Math.min(xpJour, P.but)} sur ${P.but} points d'expérience${xpJour >= P.but ? ', objectif atteint' : ''}</p>
@@ -513,54 +514,42 @@ function pageClassement() {
 }
 
 // ───────── Apparence ─────────
-let onglet = 'corps', rayon = '', essai = null; // essai : coiffure ou robe pas encore achetée, montrée sur le portrait
-const ONGLETS = { corps: 'Corps', coupe: 'Coiffure' };
-const volets = (l, choisi, data, nom) => `<div class="volets rayons" role="group" aria-label="${nom}">${Object.entries(l).map(([k, t]) => `<button type="button" id="${data}-${k}" data-${data}="${k}" aria-pressed="${choisi === k}">${t}</button>`).join('')}</div>`;
+let essai = null; // pelage pas encore acheté, montré sur le portrait
 const oeil = (a, b) => `<i style="background:radial-gradient(circle,#0c0705 22%,${a} 26%,${b} 70%)"></i>`;
 function pageApparence() {
-  const g = P.genre || 'homme', moi = { ...P, genre: g, tete: laTete({ ...P, genre: g }) }, cc = champCoupe(g), e = essai && A_VENDRE.find(x => x[0] === essai);
-  const vu = e ? { ...moi, ...porter(e[0], moi) } : moi, robes = ROBES[moi.tete]; // vu : le portrait, article essayé compris
-  const coiffures = coiffable(moi), volet = coiffures ? onglet : 'corps';
-  const choix = (champ, id, contenu, nom) => `<button type="button" id="ap-${champ}-${id}" data-ap="${champ}" data-v="${id}" aria-pressed="${(champ === 'robe' ? laRobe(vu)[0] : champ === 'iris' ? lIris(moi) : champ === cc ? vu[cc] : moi[champ]) === id}">${contenu}<span>${nom}</span></button>`;
+  const moi = { ...P, tete: laTete(P) }, e = essai && A_VENDRE.find(x => x[0] === essai), vu = e ? { ...moi, ...porter(e[0], moi) } : moi; // vu : le portrait, pelage essayé compris
+  const choix = (champ, id, contenu, nom) => `<button type="button" id="ap-${champ}-${id}" data-ap="${champ}" data-v="${id}" aria-pressed="${(champ === 'robe' ? laRobe(vu)[0] : champ === 'iris' ? lIris(moi) : moi[champ]) === id}">${contenu}<span>${nom}</span></button>`;
   const aVendre = (id, nom, prix) => P.achats.includes(id) ? nom : `${nom} <b class="prix">${ico('piece')}${prix}</b>`;
-  const corps = {
-    corps: () => `<h3>Genre</h3><div class="options">${Object.entries(GENRES).map(([k, t]) => choix('genre', k, guide('calme', { ...moi, genre: k }, true), t)).join('')}</div>
-    <h3>Tête</h3><div class="options">${Object.entries(lesTetes(g)).map(([k, t]) => choix('tete', k, guide('calme', { ...moi, tete: k }, true), t[0])).join('')}</div>${robes
-      ? `<h3>Yeux</h3><div class="options teintes">${choix('iris', '', oeil(...YEUX_DESSINES[moi.tete]), 'Naturels')}${Object.entries(YEUX).map(([k, y]) => choix('iris', k, oeil(y[1], y[2]) + (y[3] ? oeil(y[3], y[4]) : ''), y[0])).join('')}</div>
-    <h3>Pelage</h3><div class="options">${robes.map(([n, nom, prix]) => choix('robe', n, guide('calme', { ...moi, robes: { ...moi.robes, [moi.tete]: n } }, true), aVendre(`${moi.tete}-${n}`, nom, prix))).join('')}</div>`
-      : `<h3>Yeux</h3><div class="options teintes">${Object.entries(YEUX).map(([k, y]) => choix('yeux', k, oeil(y[1], y[2]) + (y[3] ? oeil(y[3], y[4]) : ''), y[0])).join('')}</div>
-    <h3>Pelage</h3><div class="options">${Object.keys(PELAGES).map(k => choix('pelage', k, guide('calme', { ...moi, pelage: k }, true), lePelage({ ...moi, pelage: k })[0])).join('')}</div>`}`,
-    coupe: () => `<h3>Couleur</h3><div class="options teintes">${choix('teinte', '', '', 'Comme le pelage')}${TEINTES_POIL.map(([k, nom, f, b, c]) => choix('teinte', k, `<i style="background:linear-gradient(135deg,${c},${b} 55%,${f})"></i>`, nom)).join('')}</div>
-    ${Object.entries(lesRayons(g)).map(([r, titre], i) => `<h3>${titre}</h3><div class="options">${i ? '' : choix(cc, '', guide('calme', { ...moi, [cc]: '' }, true), 'Poil ras')}${lesCoupes(g).filter(x => x[3] === r).map(([id, nom, prix]) => choix(cc, id, guide('calme', { ...moi, [cc]: id }, true), aVendre(id, nom, prix))).join('')}</div>`).join('')}`
-  }[volet]();
   return `<div class="page apparence"><div class="portrait">${guide('calme', vu)}${e
     ? `<p>${P.pieces < e[2] ? `Il te manque ${e[2] - P.pieces} pièce${e[2] - P.pieces > 1 ? 's' : ''} d'or pour l'acheter.` : `Tu as ${P.pieces} pièces d'or.`}</p><div class="actions"><button type="button" class="btn or" id="ap-acheter" data-achat="${e[0]}" ${P.pieces < e[2] ? 'disabled' : ''}>Acheter ${ico('piece')}${e[2]}</button><button type="button" class="btn doux" id="ap-reposer" data-ap="reposer">Reposer</button></div>`
     : '<button type="button" class="btn doux" id="ap-hasard" data-ap="hasard">Au hasard</button>'}</div><div>
-    <h1>Ton Khajiit</h1>${coiffures ? volets(ONGLETS, onglet, 'onglet', "Parties de l'apparence") : '<p class="note">Pas encore de coiffure pour cette tête.</p>'}${corps}</div></div>`;
+    <h1>Ton Khajiit</h1>
+    <h3>Tête</h3><div class="options">${Object.entries(TETES).map(([k, t]) => choix('tete', k, guide('calme', { ...moi, tete: k }, true), t[0])).join('')}</div>
+    <h3>Yeux</h3><div class="options teintes">${choix('iris', '', oeil(...YEUX_DESSINES[moi.tete]), 'Naturels')}${Object.entries(YEUX).map(([k, y]) => choix('iris', k, oeil(y[1], y[2]) + (y[3] ? oeil(y[3], y[4]) : ''), y[0])).join('')}</div>
+    <h3>Pelage</h3><div class="options">${ROBES[moi.tete].map(([n, nom, prix]) => choix('robe', n, guide('calme', { ...moi, robes: { ...moi.robes, [moi.tete]: n } }, true), aVendre(`${moi.tete}-${n}`, nom, prix))).join('')}</div></div></div>`;
 }
 /** Redessine la page sans bouger, et rend le clavier au bouton touché. */
 function surPlace(id) { const y = scrollY; afficher(); scrollTo(0, y); $(id)?.focus({ preventScroll: true }); }
 /** Le bouton d'un article du marchand dans la page d'apparence. */
-const boutonArticle = id => { const r = ROBES_VENDUES.find(x => x[0] === id); return r ? `ap-robe-${id.slice(r[3].length + 1)}` : `ap-${champCoupe(P.genre)}-${id}`; };
+const boutonArticle = id => `ap-robe-${id.slice(id.lastIndexOf('-') + 1)}`;
 function changerApparence(champ, v) {
   if (champ === 'reposer') { const e = essai; essai = null; return surPlace(boutonArticle(e)); }
-  const tete = laTete(P), article = champ === 'robe' ? `${tete}-${v}` : champ === champCoupe(P.genre) ? v : '';
-  if (article && !P.achats.includes(article)) { essai = article; surPlace(`ap-${champ}-${v}`); if (innerWidth <= 880) document.querySelector('.portrait').scrollIntoView({ block: 'center' }); return; }
-  if (champ !== 'teinte' && champ !== 'iris') essai = null; // les couleurs se choisissent aussi pendant un essai
+  const tete = laTete(P);
+  if (champ === 'robe' && !P.achats.includes(`${tete}-${v}`)) { essai = `${tete}-${v}`; surPlace(`ap-robe-${v}`); if (innerWidth <= 880) document.querySelector('.portrait').scrollIntoView({ block: 'center' }); return; }
+  if (champ !== 'iris') essai = null; // la couleur des yeux se choisit aussi pendant un essai
   if (champ === 'hasard') {
-    const un = l => l[Math.random() * l.length | 0];
-    const genre = un(Object.keys(GENRES)), t = un(Object.keys(lesTetes(genre)));
-    if (ROBES[t]) { P.robes = { ...P.robes, [t]: un(ROBES[t].map(r => r[0]).filter(n => P.achats.includes(`${t}-${n}`))) }; P.iris = { ...P.iris, [t]: un(['', '', ...Object.keys(YEUX)]) }; }
-    Object.assign(P, { genre, tete: t, pelage: un(Object.keys(PELAGES)), yeux: un(Object.keys(YEUX)), coupe: un(['', ...COUPES.map(c => c[0]).filter(c => P.achats.includes(c))]), coiffe: un(['', ...COUPES_FEMME.map(c => c[0]).filter(c => P.achats.includes(c))]), teinte: un(['', '', ...TEINTES_POIL.map(t => t[0])]) });
-  } else if (champ === 'robe') P.robes = { ...P.robes, [tete]: v };
+    const un = l => l[Math.random() * l.length | 0], t = un(Object.keys(TETES));
+    Object.assign(P, { tete: t, robes: { ...P.robes, [t]: un(ROBES[t].map(r => r[0]).filter(n => P.achats.includes(`${t}-${n}`))) }, iris: { ...P.iris, [t]: un(['', '', ...Object.keys(YEUX)]) } });
+  } else if (champ === 'tete') P.tete = v;
+  else if (champ === 'robe') P.robes = { ...P.robes, [tete]: v };
   else if (champ === 'iris') P.iris = { ...P.iris, [tete]: v };
-  else { P[champ] = v; P.genre ||= 'homme'; }
+  P.tete = laTete(P); P.genre = TETES[P.tete][1]; // dès qu'il la retouche, la tête montrée devient la sienne
   garder(); surPlace(champ === 'hasard' ? 'ap-hasard' : `ap-${champ}-${v}`);
 }
 function pageHeros() {
   const libres = points(), gagnes = SUCCES.filter(x => P.succes[x[0]]).length, branches = [...new Set(ATOUTS.map(a => a[1]))];
   const bouton = ([id, , nom, effet], i, l) => { const pret = !atout(id) && (!i || atout(l[0][0])); return `${i ? `<span class="lienatout ${atout(id) ? 'vif' : ''}"></span>` : ''}<button type="button" class="atout ${atout(id) ? 'acquis' : pret && libres ? 'libre' : ''}" id="at-${id}" data-atout="${id}" ${pret && libres ? '' : 'aria-disabled="true"'}><b></b><strong>${nom}</strong><span>${effet}${atout(id) ? '<br><span class="ta">Acquis</span>' : ''}</span></button>`; };
-  return `<div class="page">${plaque()}<div class="tete" style="margin-top:30px">${guide('calme', P)}<div><h1>Héros</h1><p style="margin-bottom:16px">${GENRES[P.genre || 'homme']}, ${lePelage(P)[0].toLowerCase()}.</p><a class="btn doux" href="#apparence">Changer d'apparence</a></div></div><h2>Atouts</h2><p>Chaque niveau donne un point à placer. ${libres ? `Tu en as ${libres} : touche une étoile bleue.` : P.atouts.length === ATOUTS.length ? 'Tu les as tous.' : `Le prochain est à ${niveau().cout - niveau().dans} points d'expérience.`}</p>
+  return `<div class="page">${plaque()}<div class="tete" style="margin-top:30px">${guide('calme', P)}<div><h1>Héros</h1><p style="margin-bottom:16px">${lePelage(P)[0]}.</p><a class="btn doux" href="#apparence">Changer d'apparence</a></div></div><h2>Atouts</h2><p>Chaque niveau donne un point à placer. ${libres ? `Tu en as ${libres} : touche une étoile bleue.` : P.atouts.length === ATOUTS.length ? 'Tu les as tous.' : `Le prochain est à ${niveau().cout - niveau().dans} points d'expérience.`}</p>
     <div class="atouts">${nebuleuse(1)}${branches.map(b => `<div class="branche"><h3>${b}</h3>${ATOUTS.filter(a => a[1] === b).map(bouton).join('')}</div>`).join('')}</div>
     <h2>Hauts faits ${gagnes}/${SUCCES.length}</h2><div class="faits">${SUCCES.map(([id, nom, comment]) => `<div class="${P.succes[id] ? 'acquis' : ''}">${ico('etoile')}<strong>${nom}</strong><small>${comment}</small></div>`).join('')}</div></div>`;
 }
@@ -585,17 +574,11 @@ function finirGrimoire() {
   d.insertAdjacentHTML('beforeend', chapitre(+d.dataset.lecon)); plusTard(finirGrimoire);
 }
 function pageBoutique() {
-  const moi = { ...P, genre: P.genre || 'homme' }, cc = champCoupe(P.genre), tetes = lesTetes(moi.genre), designs = Object.keys(tetes).filter(t => ROBES[t]), coiffures = coiffable(moi);
-  // Les pelages des nouveaux designs ont leur rayon, le premier, là où le genre en a. Les coiffures ne se vendent qu'à une tête qui en porte.
-  const rayons = { ...(designs.length ? { pelages: 'Pelages' } : {}), ...(coiffures ? lesRayons(P.genre) : {}) }, leRayon = rayons[rayon] ? rayon : Object.keys(rayons)[0];
   const carte = (id, nom, prix, porte) => {
     const a = P.achats.includes(id);
-    return `<div class="carte">${guide('calme', { ...moi, ...porter(id, moi) }, true)}<h3>${nom}</h3><button type="button" class="btn ${a ? 'doux' : 'or'}" id="a-${id}" data-achat="${id}" ${porte || (!a && P.pieces < prix) ? 'disabled' : ''}>${porte || (a ? 'Porter' : `${ico('piece')}${prix}`)}</button></div>`;
+    return `<div class="carte">${guide('calme', { ...P, ...porter(id, P) }, true)}<h3>${nom}</h3><button type="button" class="btn ${a ? 'doux' : 'or'}" id="a-${id}" data-achat="${id}" ${porte || (!a && P.pieces < prix) ? 'disabled' : ''}>${porte ? 'Porté' : a ? 'Porter' : `${ico('piece')}${prix}`}</button></div>`;
   };
-  const etal = leRayon === 'pelages'
-    ? designs.map(t => `<h3>${tetes[t][0]}</h3><div class="etal">${ROBES[t].map(([n, nom, prix]) => carte(`${t}-${n}`, nom, prix, laTete(moi) === t && laRobe(moi, t)[0] === n && 'Porté')).join('')}</div>`).join('')
-    : `<div class="etal">${lesCoupes(P.genre).filter(x => x[3] === leRayon).map(([id, nom, prix]) => carte(id, nom, prix, P[cc] === id && 'Portée')).join('')}</div>`;
-  return `<div class="page boutique"><h1>L'étal du marchand</h1><p>${!designs.length ? 'Le marchand coiffe les voyageurs' : coiffures ? 'Le marchand vend pelages et coiffures' : 'Le marchand vend des pelages'} contre les pièces gagnées en chemin. Tu as ${P.pieces} pièce${P.pieces > 1 ? 's' : ''} d'or.${coiffures ? '' : " Il n'a pas encore de coiffure pour ta tête."}</p>${P.rendu ? `<p class="sens">Il a repris tes anciens habits et t'a rendu ${P.rendu} pièces.</p>` : ''}${Object.keys(rayons).length > 1 ? volets(rayons, leRayon, 'rayon', 'Rayons') : ''}${etal}</div>`;
+  return `<div class="page boutique"><h1>L'étal du marchand</h1><p>Le marchand vend des pelages contre les pièces gagnées en chemin. Tu as ${P.pieces} pièce${P.pieces > 1 ? 's' : ''} d'or.</p>${P.rendu ? `<p class="sens">Il a repris ce qu'il ne vend plus et t'a rendu ${P.rendu} pièces.</p>` : ''}${Object.keys(TETES).map(t => `<h3>${TETES[t][0]}</h3><div class="etal">${ROBES[t].map(([n, nom, prix]) => carte(`${t}-${n}`, nom, prix, laTete(P) === t && laRobe(P, t)[0] === n)).join('')}</div>`).join('')}</div>`;
 }
 
 // ───────── Compte ─────────
@@ -744,8 +727,6 @@ $('vue').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
   const { n, achat } = b.dataset;
   if (b.dataset.ciel) return choisirCiel(+b.dataset.ciel, b.id || [...document.querySelectorAll('.voisine')].indexOf(b));
-  if (b.dataset.onglet) { onglet = b.dataset.onglet; essai = null; return surPlace('onglet-' + onglet); }
-  if (b.dataset.rayon) { rayon = b.dataset.rayon; return surPlace('rayon-' + rayon); }
   if (b.dataset.ap) return changerApparence(b.dataset.ap, b.dataset.v);
   if (b.dataset.atout) {
     const [id, branche, nom, effet] = ATOUTS.find(a => a[0] === b.dataset.atout), base = ATOUTS.find(a => a[1] === branche);
@@ -771,7 +752,7 @@ $('vue').addEventListener('click', ev => {
   else if (achat) {
     const [id, , prix] = A_VENDRE.find(x => x[0] === achat);
     if (!P.achats.includes(id)) { if (P.pieces < prix) return; P.pieces -= prix; P.achats = [...P.achats, id]; }
-    P.genre ||= 'homme'; Object.assign(P, porter(id, P)); essai = null; bilan(); garder(); surPlace(location.hash === '#apparence' ? boutonArticle(id) : 'a-' + id);
+    Object.assign(P, porter(id, P)); essai = null; bilan(); garder(); surPlace(location.hash === '#apparence' ? boutonArticle(id) : 'a-' + id);
   }
 });
 $('vue').addEventListener('change', ev => {
