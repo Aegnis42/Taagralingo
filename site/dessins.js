@@ -136,7 +136,20 @@ const CONSTELLATIONS = [
   ['Le Balai', 'M88 6L46 54M38 48L54 60M38 48L8 68 20 92 48 92 54 60M44 53L14 80M47 55L34 92', [[88, 6], [67, 30], [46, 54], [8, 68], [20, 92], [48, 92], [32, 73]]],
   ['Le Cactus', 'M42 90V26Q42 12 50 12 58 12 58 26V90M42 62H32Q22 62 22 52V40Q22 34 27 34 32 34 32 40V50H42M58 54H68Q78 54 78 44V30Q78 24 73 24 68 24 68 30V42H58M24 90H76', [[50, 12], [27, 34], [22, 56], [26, 90], [74, 90], [78, 48], [73, 24]]],
   ['Les Ciseaux', 'M20 8L55 49 62 70 45 55zM80 8L45 49 38 70 55 55z' + cercle(26, 79, 15) + cercle(74, 79, 15) + cercle(50, 52, 2), [[20, 8], [50, 52], [80, 8], [88, 74], [66, 92], [34, 92], [12, 74]]],
-  ['Le Chameau', 'M10 50Q12 40 22 40 30 40 34 30 42 14 50 30 54 40 62 40L70 38Q76 20 78 14L88 10Q94 12 92 18L84 20Q82 36 80 46 78 56 72 58L74 88H68L64 60H36L32 88H26V60Q14 60 10 50z', [[10, 50], [42, 22], [91, 14], [80, 46], [71, 88], [29, 88], [50, 60]]]
+  ['Le Chameau', 'M10 50Q12 40 22 40 30 40 34 30 42 14 50 30 54 40 62 40L70 38Q76 20 78 14L88 10Q94 12 92 18L84 20Q82 36 80 46 78 56 72 58L74 88H68L64 60H36L32 88H26V60Q14 60 10 50z', [[10, 50], [42, 22], [91, 14], [80, 46], [71, 88], [29, 88], [50, 60]]],
+  // Huitième ciel : les maîtres
+  ["L'Escalier", 'M8 92H26V72H44V52H62V32H80V12H92V92z', [[8, 92], [26, 72], [44, 52], [62, 32], [80, 12], [92, 52], [50, 92]]],
+  ['Le Papillon', 'M50 12Q54 50 50 92Q46 50 50 12zM50 12Q44 4 36 5M50 12Q56 4 64 5M50 42C40 14 16 8 8 24C4 40 26 54 50 52M50 42C60 14 84 8 92 24C96 40 74 54 50 52M50 56C32 54 12 58 14 70C16 84 40 82 50 64M50 56C68 54 88 58 86 70C84 84 60 82 50 64', [[8, 24], [50, 12], [92, 24], [86, 70], [50, 92], [14, 70], [50, 50]]],
+  ['La Pioche', 'M20 12Q70 6 92 56Q68 14 22 20zM63 21L70 27 19 92 12 86zM76 78l9 8-9 8-9-8z', [[20, 12], [66, 24], [92, 56], [50, 46], [33, 68], [16, 90], [76, 86]]],
+  ["L'Équerre", 'M10 90V10L92 90zM26 78V48L57 78zM10 26h7M10 42h7M10 58h7M10 74h7', [[10, 10], [37, 36], [68, 66], [92, 90], [51, 90], [10, 90], [26, 62]]],
+  ["L'Aiguille", 'M84 8L92 16 12 90z' + cercle(87, 13, 2.5) + 'M88 13C100 30 98 46 92 58S74 78 66 92', [[89, 11], [70, 31], [50, 51], [30, 72], [12, 90], [66, 92], [92, 58]]],
+  ['La Rose', cercle(50, 29, 21) + 'M50 30Q44 22 39 30Q40 42 52 40Q63 37 59 25Q52 14 41 18M50 50V92M50 70Q30 54 10 66Q28 82 50 70zM50 78Q70 62 90 72Q72 90 50 78z', [[50, 8], [29, 29], [71, 29], [50, 52], [90, 72], [50, 92], [10, 66]]],
+  ['Le Dé', 'M50 8L90 28 50 48 10 28zM10 28V72L50 92V48M90 28V72L50 92' + cercle(50, 28, 3.5) + cercle(22, 46, 3) + cercle(38, 74, 3) + cercle(62, 74, 3) + cercle(70, 60, 3) + cercle(78, 46, 3), [[50, 8], [90, 28], [90, 72], [50, 92], [10, 72], [10, 28], [50, 48]]],
+  ['La Faux', 'M64 10Q26 4 8 44Q30 24 60 24zM60 9L66 11 38 92 32 90z' + eclat(84, 72, 8), [[8, 44], [22, 22], [63, 11], [52, 42], [44, 66], [35, 91], [84, 72]]],
+  ['Le Nuage', 'M20 56Q8 56 8 44Q8 32 22 32Q26 12 50 12Q72 12 76 30Q92 30 92 44Q92 56 80 56zM54 56L44 72H54L50 90M22 60L16 70M36 62L30 74M72 62L66 74M88 60L84 70', [[8, 44], [50, 12], [92, 44], [84, 70], [50, 90], [16, 70], [50, 50]]],
+  ['La Louche', 'M10 68H50A20 22 0 0 1 10 68zM47 66L87 4 93 8 53 70zM90 6Q99 2 96 13M30 60Q20 54 28 48T22 36', [[90, 6], [77, 27], [63, 47], [50, 68], [30, 90], [10, 68], [22, 36]]],
+  ['Le Pont', 'M6 30H94V88H84V66A14 16 0 0 0 56 66V88H44V66A14 16 0 0 0 16 66V88H6zM6 40H94', [[8, 30], [50, 30], [92, 30], [90, 88], [50, 88], [10, 88], [30, 50]]],
+  ['Le Flambeau', 'M44 56L48 92H52L56 56zM34 46H66L60 56H40zM50 46Q30 34 40 18Q44 28 48 22Q46 12 52 6Q56 20 64 26Q72 36 50 46zM50 44Q42 36 49 29Q56 36 50 44z' + eclat(8, 30, 6) + eclat(92, 30, 6), [[50, 92], [50, 71], [50, 50], [8, 30], [50, 28], [92, 30], [50, 6]]]
 ];
 /** Jamais d'erreur si une leçon n'a pas encore son dessin : on reprend ceux du début. */
 const constellation = c => CONSTELLATIONS[c] ?? CONSTELLATIONS[c % CONSTELLATIONS.length];
@@ -165,7 +178,9 @@ const ADVERSAIRES = [
   ['loup', "Loup d'autrefois"], ['araignee', 'Araignée laborieuse', 'f'], ['mort', 'Double spectral'], ['loup', 'Loup de forge'], ['araignee', 'Reine des toiles', 'f'], ['mort', 'Roi sans nom'],
   ['loup', 'Loup géant'], ['araignee', 'Araignée bavarde', 'f'], ['mort', 'Draugr mal embouché'], ['loup', 'Loup rusé'], ['mort', 'Veilleur sans sommeil'], ['dragon', 'Dragon des lunes'],
   ['loup', 'Loup des batailles'], ['araignee', 'Araignée des douves', 'f'], ['mort', 'Soldat sans repos'], ['loup', 'Loup des frontières'], ['araignee', 'Tisseuse de complots', 'f'], ['mort', 'Roi déchu'],
-  ['loup', 'Loup balafré'], ['araignee', 'Araignée couronnée', 'f'], ['mort', 'Général sans armée'], ['loup', 'Loup sans maître'], ['mort', 'Cavalier sans tête'], ['dragon', 'Dragon légendaire']
+  ['loup', 'Loup balafré'], ['araignee', 'Araignée couronnée', 'f'], ['mort', 'Général sans armée'], ['loup', 'Loup sans maître'], ['mort', 'Cavalier sans tête'], ['dragon', 'Dragon légendaire'],
+  ['loup', 'Loup aux mille crocs'], ['araignee', 'Araignée changeante', 'f'], ['mort', 'Artisan défunt'], ['loup', 'Loup colossal'], ['araignee', 'Araignée minutieuse', 'f'], ['mort', 'Amant éconduit'],
+  ['loup', 'Loup malchanceux'], ['araignee', 'Étrangleuse des ombres', 'f'], ['mort', 'Noyé des orages'], ['loup', 'Loup glouton'], ['mort', 'Forgeron spectral'], ['dragon', 'Dragon du firmament']
 ];
 /** Jamais d'erreur si une leçon n'a pas encore son adversaire : on reprend ceux du début. */
 const adversaire = c => ADVERSAIRES[c] ?? ADVERSAIRES[c % ADVERSAIRES.length];

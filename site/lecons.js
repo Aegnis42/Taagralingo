@@ -3290,6 +3290,546 @@ const LECONS=[
   ["J'accepte.","Ahziss telai."],
   ["Je veux voyager.","Ahziss boka khivalah."]
  ]
+},
+// ───────── Huitième ciel : les mots rares et l'art d'en fabriquer ─────────
+{
+ t:"Compter jusqu'au bout",
+ but:"Compter les dizaines jusqu'à cent et classer jusqu'au douzième.",
+ body:[
+  "Tu as déjà croisé ces nombres dans les tableaux ; il est temps de t'en servir. Les dizaines ajoutent <b>-de</b> à l'unité : <span class=\"ta\">mi</span> → <span class=\"ta\">mide</span> (30), <span class=\"ta\">san</span> → <span class=\"ta\">sande</span> (40), <span class=\"ta\">sho</span> → <span class=\"ta\">shode</span> (60), et ainsi jusqu'à <span class=\"ta\">virde</span> (90).",
+  "On juxtapose ensuite, la dizaine d'abord : <span class=\"ta\">sande qo</span> = 42, comme <span class=\"ta\">qode mi</span> = 23.",
+  "<b>Classer :</b> le nombre, puis <b>-tu</b>. <span class=\"ta\">san</span> → <span class=\"ta\">santu</span> (quatrième), <span class=\"ta\">de</span> → <span class=\"ta\">detu</span> (dixième). Onze et douze se disent <span class=\"ta\">de fa</span> et <span class=\"ta\">de qo</span> ; pour les classer, on les écrit d'un seul tenant : <span class=\"ta\">defatu</span>, <span class=\"ta\">deqotu</span>."
+ ],
+ table:[
+  ["30","mide"],["40","sande"],["50","vude"],["60","shode"],["70","rujade"],["80","zide"],["90","virde"],
+  ["quatrième","santu"],["cinquième","vutu"],["sixième","shotu"],["septième","rujatu"],["huitième","zitu"],["neuvième","virtu"],["dixième","detu"],["onzième","defatu"],["douzième","deqotu"]
+ ],
+ voc:[
+  ["mide","trente"],["sande","quarante"],["shode","soixante"],["rujade","soixante-dix"],["zide","quatre-vingts"],["virde","quatre-vingt-dix"],["santu","quatrième"],["vutu","cinquième"],
+  ["shotu","sixième"],["rujatu","septième"],["zitu","huitième"],["virtu","neuvième"],["detu","dixième"],["defatu","onzième"],["deqotu","douzième"]
+ ],
+ ex:[
+  ["Monkat rabiba mide pala.","Le mois a trente jours."],
+  ["Jaji warith sande jaha.","Ça coûte quarante pièces."],
+  ["Viha rabiba shode waka.","L'heure a soixante minutes."],
+  ["Za'yar rabiba rujade slarjay'a.","La caravane a soixante-dix chameaux."],
+  ["Etoba zide paja shabar shezov.","Il y a quatre-vingts maisons dans le village."],
+  ["Virde an de vara janto.","Quatre-vingt-dix et dix font cent."],
+  ["Sande qo rakiit rasin krosho.","Quarante-deux soldats défendent la forteresse."],
+  ["Rawlteno vaba santu monkat.","Avril est le quatrième mois."],
+  ["Roj vaba vutu shabar zrakesho.","Elle est cinquième dans la course."],
+  ["Kumashivat vaba shotu monkat.","Juin est le sixième mois."],
+  ["Jan vaba rujatu jor di aran.","Il est le septième fils du roi."],
+  ["Ahziss gesh zitu khapa.","Je lis la huitième page."],
+  ["Pajako vaba virtu monkat.","Septembre est le neuvième mois."],
+  ["Jajopal vaba detu pal di khisro.","Aujourd'hui, c'est le dixième jour du voyage."],
+  ["Magrus'balis vaba defatu monkat.","Novembre est le onzième mois."],
+  ["Luksilla vaba deqotu monkat.","Décembre est le douzième mois."]
+ ],
+ quiz:[
+  ["« Quarante » :",["santu","shode","sande"],2],
+  ["« Detu » veut dire…",["dix","dixième","douzième"],1],
+  ["Comment dit-on 42 ?",["sande qo","sande qotu","qo sande"],0],
+  ["« Juin est le sixième mois » :",["Kumashivat vaba shode monkat.","Kumashivat vaba shotu monkat.","Kumashivat vaba sho monkata."],1]
+ ],
+ oral:[
+  ["Ça coûte quarante pièces.","Jaji warith sande jaha."],
+  ["Je suis le quatrième.","Ahziss va santu."],
+  ["Le mois a trente jours.","Monkat rabiba mide pala."]
+ ]
+},
+{
+ t:"Devenir",
+ but:"Dire ce que l'on devient, ce qui cause quoi et ce que l'on découvre.",
+ body:[
+  "<b>Devenir</b> se construit sur le verbe être, auquel on colle <span class=\"ta\">zeri</span> : <span class=\"ta\">va</span> → <span class=\"ta\">vazeri</span> (je deviens), <span class=\"ta\">vaba</span> → <span class=\"ta\">vabazeri</span> (il ou elle devient), <span class=\"ta\">vara</span> → <span class=\"ta\">varazeri</span> (tu deviens, nous devenons, ils deviennent).",
+  "Au passé, « je suis devenu » se dit <span class=\"ta\">vaberzari</span> : on y reconnaît <span class=\"ta\">vaber</span>, j'étais, et la fin change un peu. Pour les autres personnes, les sources officielles ne s'accordent pas entre elles ; on s'en tient ici à cette forme sûre.",
+  "<span class=\"ta\">ka</span> veut dire causer, et <span class=\"ta\">kana</span> est la cause. Ne le confonds pas avec la terminaison du passé : dans <span class=\"ta\">ritoka</span> (a mangé), <b>-ka</b> est collé au verbe ; ici, <span class=\"ta\">ka</span> est un mot à part.",
+  "<span class=\"ta\">yotali</span>, c'est s'émerveiller, rester bouche bée, et non se poser une question : pour cela, on garde <span class=\"ta\">dosith</span>. <span class=\"ta\">nabu</span> (prédire) a donné <span class=\"ta\">nabuna</span>, la prophétie, et <span class=\"ta\">nabiit</span>, le prophète."
+ ],
+ table:[
+  ["je deviens","vazeri"],["il devient, elle devient","vabazeri"],["tu deviens, nous devenons, vous devenez, ils deviennent","varazeri"],["je suis devenu","vaberzari"]
+ ],
+ voc:[
+  ["vazeri","je deviens"],["vabazeri","il devient, elle devient"],["varazeri","tu deviens ; nous devenons ; ils deviennent"],["vaberzari","je suis devenu"],["ka","causer, provoquer"],["kana","cause"],["miira","réagir"],["miirana","réaction"],
+  ["adrak","découvrir"],["adrakna","découverte"],["yotali","s'émerveiller"],["yotalina","émerveillement"],["woori","concerner"],["utrokuvo","justifier"],["nabu","prédire"]
+ ],
+ ex:[
+  ["Ahziss vazeri tarmo.","Je deviens vieux."],
+  ["Roj vabazeri fa ro'rishajiit.","Elle devient une sorcière."],
+  ["Jer varazeri zegata.","Tu deviens fort."],
+  ["Ja'qara'a varazeri qara'a.","Les chatons deviennent des chats."],
+  ["Ahziss vaberzari fa bajiit.","Je suis devenu marchand."],
+  ["Skuma ka skromu.","Le skooma cause la maladie."],
+  ["Kaaka vaba kana di ako ?","Quelle est la cause du feu ?"],
+  ["Rik jer miira ?","Comment réagis-tu ?"],
+  ["Jan miirana vabera fede.","Sa réaction a été rapide."],
+  ["Ahzirr boka adrak jajo tomir.","Nous voulons découvrir cette île."],
+  ["Jajo adrakna vaba irot.","Cette découverte est importante."],
+  ["Ma'a yotali tokono bay'arri.","Les enfants s'émerveillent pendant la fête."],
+  ["Yotalina di ma vaba serush.","L'émerveillement de l'enfant est beau."],
+  ["Jaji wooroh jer.","Cela ne te concerne pas."],
+  ["Rik jer utrokuvo jer yosh ?","Comment justifies-tu ton mensonge ?"],
+  ["Dovahz dej nabu musta.","Personne ne peut prédire l'avenir."]
+ ],
+ quiz:[
+  ["« Je deviens » :",["vabazeri","varazeri","vazeri"],2],
+  ["« Elle devient une sorcière » :",["Roj vabazeri fa ro'rishajiit.","Roj vazeri fa ro'rishajiit.","Roj vaberzari fa ro'rishajiit."],0],
+  ["« Yotali » veut dire…",["se poser une question","s'émerveiller","prédire"],1],
+  ["« Kana » est…",["une cause","une réaction","une découverte"],0]
+ ],
+ oral:[
+  ["Je deviens vieux.","Ahziss vazeri tarmo."],
+  ["Tu deviens fort.","Jer varazeri zegata."],
+  ["Cela ne te concerne pas.","Jaji wooroh jer."]
+ ]
+},
+{
+ t:"Outils et savoir-faire",
+ but:"Parler des outils, du talent et des affaires d'une compagnie.",
+ body:[
+  "Tu connaissais <span class=\"ta\">hadi'i</span> (utile) et <span class=\"ta\">hadozay</span> (inutile) : voici leur racine. <span class=\"ta\">hadi</span> veut dire utiliser, et <span class=\"ta\">hadina</span> est l'usage que l'on fait d'une chose.",
+  "<span class=\"ta\">khito</span> est le talent, le savoir-faire. Tu connais déjà <span class=\"ta\">khiti</span> (habile) ; celui qui en manque est <span class=\"ta\">khitozay</span>.",
+  "<span class=\"ta\">truqo</span>, le défaut, donne toute une famille : <span class=\"ta\">truqi</span> (défectueux) et <span class=\"ta\">truqozay</span> (sans défaut).",
+  "<span class=\"ta\">etiit</span>, le gérant, est « celui qui gère » : <span class=\"ta\">ete</span> et <b>-iit</b>. Comme les autres noms en <b>-iit</b>, il garde la même forme au pluriel."
+ ],
+ voc:[
+  ["bakat","outil"],["hadi","utiliser, se servir de"],["hadina","usage, emploi"],["khito","talent, savoir-faire"],["khitozay","malhabile, sans talent"],["sarik","compagnie, guilde"],["etiit","gérant"],["shabaja","investir, financer"],
+  ["shabajana","investissement"],["durrarriss","faire don de"],["putuj","peinture (la matière)"],["sanvaga","motif"],["truqo","défaut"],["truqi","défectueux"],["truqozay","sans défaut"],["shesko","correct, passable"]
+ ],
+ ex:[
+  ["Takji vaba fa bakat.","Le marteau est un outil."],
+  ["Drelkiit hadi fa takji.","Le forgeron utilise un marteau."],
+  ["Jajo bakat rabiba na hadina'a.","Cet outil a beaucoup d'usages."],
+  ["Jer raba khito.","Tu as du talent."],
+  ["Jajo putujiit vaba khitozay.","Ce peintre est malhabile."],
+  ["Ahziss zrish dorr fa jaga sarik.","Je travaille pour une grande compagnie."],
+  ["Etiit di sarik vaba jheshik.","Le gérant de la compagnie est riche."],
+  ["Bajiit shabaja za'yar.","Le marchand finance la caravane."],
+  ["Jaji vaba fa do shabajana.","C'est un bon investissement."],
+  ["Jheshik bajiit durrarriss jah dorr zalkavi.","Le riche marchand fait don d'argent pour le temple."],
+  ["Zitayoh hagi, putuj vaba yesho divi !","Ne touche pas le mur, la peinture est encore mouillée !"],
+  ["Jajo qami rabiba fa serush sanvaga.","Ce tissu a un beau motif."],
+  ["Jer khelij rabiba fa truqo.","Ton épée a un défaut."],
+  ["Jajo qedin vaba truqi.","Ce bouclier est défectueux."],
+  ["Jajo alaran vaba truqozay.","Ce diamant est sans défaut."],
+  ["Jer zrishna vaba shesko.","Ton travail est correct."]
+ ],
+ quiz:[
+  ["« Hadi » veut dire…",["peindre","investir","utiliser"],2],
+  ["« Sans défaut » :",["truqi","truqozay","khitozay"],1],
+  ["« Tu as du talent » :",["Jer raba truqo.","Jer raba khito.","Jer raba bakat."],1],
+  ["« Etiit » est…",["le gérant","le motif","l'outil"],0]
+ ],
+ oral:[
+  ["Tu as du talent.","Jer raba khito."],
+  ["J'utilise un marteau.","Ahziss hadi fa takji."],
+  ["C'est un bon investissement.","Jaji vaba fa do shabajana."]
+ ]
+},
+{
+ t:"Poids et mesures",
+ but:"Mesurer en pouces, peser en livres et dire ce qui est serré, lisse ou régulier.",
+ body:[
+  "Les mesures viennent de la langue de Cyrodiil : <span class=\"ta\">ins</span> (le pouce), <span class=\"ta\">fut</span> (le pied), <span class=\"ta\">onz</span> (l'once), <span class=\"ta\">pond</span> (la livre) et <span class=\"ta\">ston</span> (le stone, un gros poids). Elles prennent le pluriel habituel : <span class=\"ta\">de futa</span>, dix pieds.",
+  "Tu sais dire <span class=\"ta\">miseve</span> (triangle) et <span class=\"ta\">sanseve</span> (carré) : le nombre de côtés, puis <span class=\"ta\">seve</span>. On continue de la même façon : <span class=\"ta\">vuseve</span>, <span class=\"ta\">shoseve</span>, <span class=\"ta\">ziseve</span>.",
+  "<span class=\"ta\">ja'dush</span> est un « petit froid » : frais. <span class=\"ta\">utro</span> se dit de ce qui est égal, plat, régulier ; avec <b>-ith</b>, on obtient <span class=\"ta\">utrith</span> : égaliser, aplanir. Et <span class=\"ta\">iken</span> est l'espace, le vide entre deux choses."
+ ],
+ table:[
+  ["pouce","ins"],["pied","fut"],["once","onz"],["livre","pond"],["stone","ston"],["cinq côtés","vuseve"],["six côtés","shoseve"],["huit côtés","ziseve"]
+ ],
+ voc:[
+  ["ins","pouce (la mesure)"],["fut","pied (la mesure)"],["onz","once"],["pond","livre (le poids)"],["ston","stone (mesure de poids)"],["repathdri","température"],["vuseve","pentagone"],["shoseve","hexagone"],
+  ["ziseve","octogone"],["tatay","serré"],["slesan","lâche (pas serré)"],["kasi","lisse"],["ja'dush","frais"],["utro","régulier, égal"],["utrith","égaliser, aplanir"],["iken","espace"]
+ ],
+ ex:[
+  ["Sutana di ketud vaba sho insa.","La longueur du couteau est de six pouces."],
+  ["Alina di hagi vaba de futa.","La hauteur du mur est de dix pieds."],
+  ["Zwarhe di jelwi vaba mi onza.","Le poids du bijou est de trois onces."],
+  ["Dan ahziss qo ponda di jeke.","Donne-moi deux livres de viande."],
+  ["Ahziss zwarhe vaba de stona.","Mon poids est de dix stones."],
+  ["Kaaka vaba repathdri di da'khe ?","Quelle est la température de l'eau ?"],
+  ["Vuseve rabiba vu seva.","Le pentagone a cinq côtés."],
+  ["Shoseve rabiba sho seva.","L'hexagone a six côtés."],
+  ["Ziseve rabiba zi seva.","L'octogone a huit côtés."],
+  ["Jaja sotuda vara bisha tatay.","Ces bottes sont trop serrées."],
+  ["Jer kraho vaba bisha slesan.","Ton pantalon est trop lâche."],
+  ["Sej di jajo qara vaba kasi.","La fourrure de ce chat est lisse."],
+  ["Tenurr vaba ja'dush shabar khaj.","La nuit est fraîche dans le désert."],
+  ["Jajo wodro naba utro.","Cette route n'est pas régulière."],
+  ["Duniit utrith jrobi.","Le bâtisseur égalise le plancher."],
+  ["Etoba fa iken vakiz qo paja.","Il y a un espace entre les deux maisons."]
+ ],
+ quiz:[
+  ["« Pond » est…",["un pied","une livre","un pouce"],1],
+  ["Combien de côtés a un « shoseve » ?",["huit","six","cinq"],1],
+  ["« Ces bottes sont trop serrées » :",["Jaja sotuda vara bisha kasi.","Jaja sotuda vara bisha slesan.","Jaja sotuda vara bisha tatay."],2],
+  ["« Ja'dush », le « petit froid », veut dire…",["glacé","frais","tiède"],1]
+ ],
+ oral:[
+  ["Dix pieds.","De futa."],
+  ["La nuit est fraîche.","Tenurr vaba ja'dush."],
+  ["C'est trop serré.","Dat vaba bisha tatay."]
+ ]
+},
+{
+ t:"Les petits mots précis",
+ but:"Nuancer ce que l'on dit avec les petits mots qui changent tout.",
+ body:[
+  "<span class=\"ta\">to</span> situe à un endroit précis : <span class=\"ta\">to shothi</span>, au marché. <span class=\"ta\">izra</span> est le contraire de <span class=\"ta\">iso</span> (sur) : il dit que l'on quitte un support. <span class=\"ta\">toseve</span>, « au côté », veut dire de côté, à part.",
+  "<span class=\"ta\">ba</span> veut dire « en tant que » : <span class=\"ta\">ba fa bajiit</span>, en tant que marchand. Pour dire que deux choses se ressemblent, on garde <span class=\"ta\">ifu</span> ; son contraire est <span class=\"ta\">ifoh</span>, contrairement à.",
+  "<span class=\"ta\">ike</span> pose une condition (si tu viens…) ; <span class=\"ta\">ikeke</span> dit le doute entre oui et non : je ne sais pas <i>s'</i>il viendra.",
+  "<span class=\"ta\">may'a</span> (mauvais) donne l'adverbe <span class=\"ta\">may'i</span> (mal) et sert à comparer : <span class=\"ta\">saa may'a</span>, « plus mauvais », pire ; <span class=\"ta\">jai may'a</span>, le pire. Enfin <span class=\"ta\">narase</span> complète le futur de « ne pas être » : <span class=\"ta\">nase</span>, <span class=\"ta\">nabase</span>, <span class=\"ta\">narase</span>."
+ ],
+ voc:[
+  ["to","à (un endroit précis)"],["ba","en tant que"],["izra","de dessus, à bas de"],["toseve","de côté, à part"],["valqah","en l'absence de"],["valqahna","absence"],["ikeke","si (oui ou non)"],["ashrik","de toute façon"],
+  ["vadoshij","à califourchon sur"],["ifoh","contrairement à"],["tsin'ri","entièrement"],["may'i","mal (la manière)"],["bishi","à peine"],["saa may'a","pire"],["jai may'a","le pire"],["narase","tu ne seras pas ; nous ne serons pas ; ils ne seront pas"]
+ ],
+ ex:[
+  ["Ahziss va to shothi.","Je suis au marché."],
+  ["Jan zrish ba fa barijiit.","Il travaille en tant que boulanger."],
+  ["Qara jape izra rhalar.","Le chat saute de la table."],
+  ["Nas jer khelij toseve.","Mets ton épée de côté."],
+  ["Valqah aran, ro'aran t'harith.","En l'absence du roi, la reine dirige."],
+  ["Jer valqahna vabera suta.","Ton absence a été longue."],
+  ["Ahziss koroh ikeke jan kudse.","Je ne sais pas s'il viendra."],
+  ["Ahziss khise ashrik.","J'irai de toute façon."],
+  ["Ma shijoh vadoshij fa hagi.","L'enfant s'assied à califourchon sur un mur."],
+  ["Ifoh ahziss liter, ahziss kefoh pajap.","Contrairement à mon frère, je n'aime pas la bière."],
+  ["Alku vaba tsin'ri juna.","La bouteille est entièrement vide."],
+  ["Jan ritha may'i.","Il chante mal."],
+  ["Ahziss bishi aro jer.","Je t'entends à peine."],
+  ["Jajo pajap vaba saa may'a elo da'khe.","Cette bière est pire que l'eau."],
+  ["Jaji vaba jai may'a naqo.","C'est le pire plan."],
+  ["Jer narase fano.","Tu ne seras pas seul."]
+ ],
+ quiz:[
+  ["« Ikeke » sert à dire…",["si (à condition que)","parce que","si (oui ou non)"],2],
+  ["« Je suis au marché » :",["Ahziss va izra shothi.","Ahziss va to shothi.","Ahziss va ba shothi."],1],
+  ["« Pire », c'est-à-dire « plus mauvais » :",["jai may'a","may'i","saa may'a"],2],
+  ["« Ashrik » veut dire…",["à peine","entièrement","de toute façon"],2]
+ ],
+ oral:[
+  ["J'irai de toute façon.","Ahziss khise ashrik."],
+  ["Il chante mal.","Jan ritha may'i."],
+  ["Tu ne seras pas seul.","Jer narase fano."]
+ ]
+},
+{
+ t:"Le cœur et ses peines",
+ but:"Parler de charme, d'amours et de regrets.",
+ body:[
+  "<span class=\"ta\">serush</span> se dit de toute beauté ; <span class=\"ta\">raijo</span> est le mot pour un bel homme, séduisant. <span class=\"ta\">jashe</span> veut dire charmer, et <span class=\"ta\">jashi</span>, charmant.",
+  "Trois mots pour trois liens. <span class=\"ta\">aritrevan</span>, « ami d'amour », est le petit ami ou la petite amie : le mot ne change ni au féminin ni au pluriel. <span class=\"ta\">mahazi</span> est le compagnon ou la compagne avec qui l'on s'est engagé. <span class=\"ta\">walami</span> n'est qu'un amour de passage.",
+  "<span class=\"ta\">rejizevith</span> (se marier) et la négation <b>-oh</b> donnent <span class=\"ta\">rejizevithoh</span> : divorcer.",
+  "Sur <span class=\"ta\">fus</span>, le regret, on a fait <span class=\"ta\">wofus</span> (plein de regrets ; on y entend <span class=\"ta\">wo</span>, avec), <span class=\"ta\">wofusna</span> (le repentir) et <span class=\"ta\">fuski</span> (regrettable)."
+ ],
+ voc:[
+  ["raijo","séduisant, bel homme"],["raijona","prestance, belle allure"],["jashe","charmer"],["jashi","charmant"],["mahazi","compagnon, compagne (de cœur)"],["aritrevan","petit ami, petite amie"],["walami","amant, amante (de passage)"],["vuzmi","plaisir"],
+  ["vuzmi'i","agréable"],["krin","éclat de rire"],["jhapo","murmure"],["rejizevithoh","divorcer"],["wofus","plein de regrets"],["wofusna","repentir"],["fuski","regrettable"],["afeto","genre (garçon ou fille)"]
+ ],
+ ex:[
+  ["Jajo pelin vaba raijo.","Ce chevalier est séduisant."],
+  ["Raijona di ja'aran vaba epazi.","La prestance du prince est célèbre."],
+  ["Roj ros jashe ahziss.","Sa voix me charme."],
+  ["Jer vara zira jashi.","Tu es très charmant."],
+  ["Roj vaba ahziss mahazi.","Elle est ma compagne."],
+  ["Jan rabiba fa aritrevan.","Il a une petite amie."],
+  ["Ro'aran rabiba fa walami.","La reine a un amant."],
+  ["Zha'ja vaba ahziss vuzmi.","La danse est mon plaisir."],
+  ["Jajo salatenurr vaba vuzmi'i.","Cette soirée est agréable."],
+  ["Ahziss kefa jer krin.","J'aime ton rire."],
+  ["Ahziss aro fa jhapo dena bago.","J'entends un murmure derrière la porte."],
+  ["Jaadi boka rejizevithoh.","Ils veulent divorcer."],
+  ["Dariit vaba wofus.","Le voleur est plein de regrets."],
+  ["Jan wofusna vaba thzi.","Son repentir est vrai."],
+  ["Jer valqahna vaba fuski.","Ton absence est regrettable."],
+  ["Kaaka vaba afeto di ma'khajiit ?","De quel genre est le bébé khajiit ?"]
+ ],
+ quiz:[
+  ["« Aritrevan », « ami d'amour », est…",["le petit ami ou la petite amie","le voisin","le mari"],0],
+  ["« Divorcer » :",["rejizeva'a","rejizevith","rejizevithoh"],2],
+  ["« Wofus » veut dire…",["agréable","charmant","plein de regrets"],2],
+  ["« J'aime ton rire » :",["Ahziss kefa jer vuzmi.","Ahziss kefa jer jhapo.","Ahziss kefa jer krin."],2]
+ ],
+ oral:[
+  ["Tu es charmant.","Jer vara jashi."],
+  ["J'aime ton rire.","Ahziss kefa jer krin."],
+  ["C'est regrettable.","Dat vaba fuski."]
+ ]
+},
+{
+ t:"Valeur, chance et bon sens",
+ but:"Juger de ce qui a de la valeur, du sens, ou pas de chance.",
+ body:[
+  "<span class=\"ta\">yasta</span> est la valeur d'une personne ou d'une chose, celle qui ne se compte pas en pièces : pour le prix, on garde <span class=\"ta\">wara</span>. On en tire <span class=\"ta\">yasti</span> (digne, de valeur) et <span class=\"ta\">yastozay</span> (sans valeur).",
+  "<span class=\"ta\">sharra</span> est la chance. Celui qu'elle a quitté est un <span class=\"ta\">k'sharraj</span>, un malchanceux ; l'adjectif est <span class=\"ta\">k'sharraji</span>.",
+  "<span class=\"ta\">wodama</span> : « avec du sens » (<span class=\"ta\">wo</span> et <span class=\"ta\">dama</span>), ce qui veut dire quelque chose. Son contraire, <span class=\"ta\">gzalzi</span>, sert à la fois d'adjectif (absurde) et de nom (une absurdité).",
+  "La terminaison <b>-na</b> fait encore des noms : <span class=\"ta\">yuj</span> (devoir) → <span class=\"ta\">yujna</span> (l'obligation) ; <span class=\"ta\">q'dai</span> (se concentrer) → <span class=\"ta\">q'daina</span> ; <span class=\"ta\">fifeh'rai</span> (se dépêcher) → <span class=\"ta\">fifeh'raina</span> (la hâte)."
+ ],
+ voc:[
+  ["yasta","valeur (d'une personne)"],["yasti","digne, de valeur"],["yastozay","sans valeur"],["mezi","soumis"],["mezaina","soumission"],["k'sharraj","un malchanceux (la personne)"],["k'sharraji","malchanceux"],["wodama","plein de sens"],
+  ["gzalzi","absurde ; absurdité"],["darr","sorte, type"],["baqu","trouvé, retrouvé"],["maaszi","nécessité"],["yujna","obligation"],["q'daina","concentration"],["fifeh'raina","hâte"],["rajasi","distrait, oublieux"]
+ ],
+ ex:[
+  ["Jajo rakiit rabiba jaga yasta.","Ce soldat a une grande valeur."],
+  ["Jan vaba fa yasti akriit.","C'est un ennemi digne."],
+  ["Jajo sava vaba yastozay.","Cette amulette est sans valeur."],
+  ["Jajo rian vaba mezi.","Ce chien est soumis."],
+  ["Vadajiit talo mezaina.","Le maître exige la soumission."],
+  ["Jan vaba fa k'sharraj.","C'est un malchanceux."],
+  ["Ahziss va k'sharraji jajopal.","Je suis malchanceux aujourd'hui."],
+  ["Jer hazura vara wodama.","Tes mots sont pleins de sens."],
+  ["Jajo naqo vaba gzalzi.","Ce plan est absurde."],
+  ["Kaaka darr di jhakri jer boka ?","Quelle sorte de thé veux-tu ?"],
+  ["Viti jelwi vaba baqu.","Le bijou perdu est retrouvé."],
+  ["Da'khe vaba fa maaszi shabar khaj.","L'eau est une nécessité dans le désert."],
+  ["Bavto vaba fa yujna.","Payer est une obligation."],
+  ["Jajo zhab deqe q'daina.","Ce jeu a besoin de concentration."],
+  ["Fifeh'raina ka truqa.","La hâte cause des défauts."],
+  ["Ahziss dro'ahnurr vaba rajasi.","Mon grand-père est distrait."]
+ ],
+ quiz:[
+  ["« Yasta » est la valeur…",["d'un nombre","d'une personne, celle qui ne se compte pas","d'une marchandise, en pièces"],1],
+  ["« Je suis malchanceux aujourd'hui » :",["Ahziss va rajasi jajopal.","Ahziss va k'sharraji jajopal.","Ahziss va sharri jajopal."],1],
+  ["« Gzalzi » veut dire…",["plein de sens","absurde","soumis"],1],
+  ["« Quelle sorte de thé veux-tu ? » :",["Kaaka yasta di jhakri jer boka ?","Kaaka yujna di jhakri jer boka ?","Kaaka darr di jhakri jer boka ?"],2]
+ ],
+ oral:[
+  ["C'est absurde.","Dat vaba gzalzi."],
+  ["Je suis malchanceux.","Ahziss va k'sharraji."],
+  ["Quelle sorte ?","Kaaka darr ?"]
+ ]
+},
+{
+ t:"Ombres et malheurs",
+ but:"Raconter les heures sombres : épreuves, drogues et folie.",
+ body:[
+  "<span class=\"ta\">jasiir</span> est la pénombre, cette lumière faible où tout devient gris. <span class=\"ta\">dek</span>, la disparition, a donné le verbe <span class=\"ta\">dekith</span> que tu connais.",
+  "<span class=\"ta\">iya</span> (énorme) grossit les malheurs : dans <span class=\"ta\">iyamusha</span>, l'épreuve, on reconnaît <span class=\"ta\">musha</span>, le problème ; dans <span class=\"ta\">iyavardar</span>, le massacre, <span class=\"ta\">var dar</span>, tuer.",
+  "<span class=\"ta\">raszai</span> ne se dit que des drogues qui font du mal, jamais d'un remède : pour soigner, on garde <span class=\"ta\">alkalai</span>. <span class=\"ta\">droqo</span> (étrangler, étouffer) a donné son nom à une plante : <span class=\"ta\">droqoshan</span>.",
+  "<span class=\"ta\">ri'sallidad</span>, le martyr, est le « mort le plus honoré ». Les <span class=\"ta\">yenamer</span>, « elfes changés », sont les Chimers, ancêtres des Elfes noirs. Dans <span class=\"ta\">sheggorr</span>, la folie, on entend Sheggorath. Le dictionnaire écrit l'adjectif <span class=\"ta\">sheggorri</span>, avec deux r ; l'exclamation <span class=\"ta\">Jaji vaba sheggori !</span> que tu connais n'en prend qu'un."
+ ],
+ voc:[
+  ["jasiir","pénombre"],["dek","disparition"],["iyamusha","épreuve, mauvaise passe"],["iyavardar","massacre"],["droqo","étrangler, étouffer"],["droqoshan","plante étrangleuse"],["raszai","drogue"],["raszith","droguer"],
+  ["ri'sallidad","martyr"],["sheggorr","folie"],["sheggorri","fou, dément"],["yenamer","Chimer"],["raqona","duo de guerre"],["avek","passage"],["balej","organe"],["vijozay","sans vie"]
+ ],
+ ex:[
+  ["Jasiir ranjith iso khaj.","La pénombre tombe sur le désert."],
+  ["Dek di ja'aran vaba fa buzurr.","La disparition du prince est un secret."],
+  ["Jajo zima vaba fa iyamusha dorr shezov.","Cet hiver est une épreuve pour le village."],
+  ["Iyavardar di shezov vabera fa moraz.","Le massacre du village a été une faute grave."],
+  ["Badab droqo jhadat.","Le brouillard étouffe la ville."],
+  ["Fa droqoshan jrantith iso hagi.","Une plante étrangleuse pousse sur le mur."],
+  ["Skuma vaba fa raszai.","Le skooma est une drogue."],
+  ["Renrij raszithka rasiniit.","Le bandit a drogué le garde."],
+  ["Rakiit sallidithka ifu fa ri'sallidad.","Le soldat est mort comme un martyr."],
+  ["Sheggorath vaba alij di sheggorr.","Sheggorath est le dieu de la folie."],
+  ["Jajo rishajiit vaba sheggorri.","Ce mage est fou."],
+  ["Yenamer vaba anziit di mormer.","Le Chimer est l'ancêtre du Dunmer."],
+  ["Ahziss liter an ahziss vara fa raqona.","Mon frère et moi formons un duo de guerre."],
+  ["Etoba fa buzurr avek vasa tarjipaj.","Il y a un passage secret sous le palais."],
+  ["Sunej vaba fa balej.","Le cœur est un organe."],
+  ["Khaj shay vijozay, bo jaji naba thzi.","Le désert semble sans vie, mais ce n'est pas vrai."]
+ ],
+ quiz:[
+  ["« Raszai » se dit…",["d'une drogue qui fait du mal","d'un remède","d'une épice"],0],
+  ["« Iyamusha » est…",["un passage","une épreuve","un massacre"],1],
+  ["« Le skooma est une drogue » :",["Skuma vaba fa balej.","Skuma vaba fa avek.","Skuma vaba fa raszai."],2],
+  ["« Sheggorri » veut dire…",["sans vie","fou","martyr"],1]
+ ],
+ oral:[
+  ["Le skooma est une drogue.","Skuma vaba fa raszai."],
+  ["Ce mage est fou.","Jajo rishajiit vaba sheggorri."],
+  ["Il y a un passage.","Etoba fa avek."]
+ ]
+},
+{
+ t:"Par tous les temps",
+ but:"Décrire le temps et les paysages avec les adjectifs en -i.",
+ body:[
+  "Tu sais fabriquer un adjectif avec <b>-i</b>. Voici ce que cela donne pour le temps qu'il fait : <span class=\"ta\">rawl</span> (pluie) → <span class=\"ta\">rawli</span> (pluvieux), <span class=\"ta\">owaz</span> → <span class=\"ta\">owazi</span>, <span class=\"ta\">badab</span> → <span class=\"ta\">badabi</span>. Tu connaissais déjà <span class=\"ta\">buluti</span> et <span class=\"ta\">zhani</span>.",
+  "Une voyelle finale est remplacée : <span class=\"ta\">torfo</span> → <span class=\"ta\">torfi</span> (orageux), <span class=\"ta\">zima</span> → <span class=\"ta\">zimi</span> (hivernal), <span class=\"ta\">vana</span> → <span class=\"ta\">vani</span> (boisé), <span class=\"ta\">jiksho</span> → <span class=\"ta\">jikshi</span> (poussiéreux), <span class=\"ta\">kethba</span> → <span class=\"ta\">kethbi</span> (pierreux).",
+  "<span class=\"ta\">goorra</span>, le tonnerre, donne <span class=\"ta\">goorri</span> : tonitruant. Et <span class=\"ta\">bulutozay</span>, « sans nuage », se dit d'un ciel tout bleu.",
+  "<span class=\"ta\">khaji</span> est l'adjectif de <span class=\"ta\">khaj</span>, le sable, le désert : sablonneux, désertique."
+ ],
+ voc:[
+  ["rawli","pluvieux"],["owazi","neigeux"],["badabi","brumeux"],["torfi","orageux"],["zimi","hivernal"],["goorri","tonitruant"],["jikshi","poussiéreux"],["khaji","sablonneux, désertique"],
+  ["vani","boisé"],["kodeshi","ombreux, ombragé"],["kethbi","pierreux"],["basiki","caverneux"],["da'khi","aqueux, plein d'eau"],["dreni","en bois"],["bulutozay","sans nuage"],["ikeni","spacieux"]
+ ],
+ ex:[
+  ["Jajopal vaba fa rawli pal.","Aujourd'hui est un jour pluvieux."],
+  ["Kheduna vara owazi tokono zima.","Les montagnes sont neigeuses pendant l'hiver."],
+  ["Oonpal vaba badabi.","Le matin est brumeux."],
+  ["Ayath vaba torfi, ahzirr maal etofor.","Le ciel est orageux, nous restons ici."],
+  ["Fa zimi zhan kud tasmiitay.","Un vent hivernal vient du nord."],
+  ["Deba rabiba fa goorri ros.","L'ours a une voix tonitruante."],
+  ["Jajo jabo vaba jikshi.","Ce livre est poussiéreux."],
+  ["Wodro vaba khaji.","La route est sablonneuse."],
+  ["Lozwe vaba vani.","La vallée est boisée."],
+  ["Ahzirr wano shabar fa kodeshi tele.","Nous nous reposons dans un lieu ombragé."],
+  ["Draqo vaba kethbi an saba.","Le chemin est pierreux et difficile."],
+  ["Jajo vos vaba mor an basiki.","Cette salle est sombre et caverneuse."],
+  ["Shamep vaba bisha da'khi.","La soupe est trop aqueuse."],
+  ["Ahziss rabi fa dreni epe.","J'ai un bol en bois."],
+  ["Ayath vaba bulutozay jajopal.","Le ciel est sans nuage aujourd'hui."],
+  ["Jer paj vaba ikeni.","Ta maison est spacieuse."]
+ ],
+ quiz:[
+  ["« Rawli » veut dire…",["pluvieux","brumeux","neigeux"],0],
+  ["« Hivernal » :",["zimi","zhani","torfi"],0],
+  ["« Un ciel sans nuage » :",["Fa buluti ayath.","Fa torfi ayath.","Fa bulutozay ayath."],2],
+  ["« Khaji » se dit d'un endroit…",["boisé","pierreux","sablonneux"],2]
+ ],
+ oral:[
+  ["Le matin est brumeux.","Oonpal vaba badabi."],
+  ["Le ciel est sans nuage.","Ayath vaba bulutozay."],
+  ["Ta maison est spacieuse.","Jer paj vaba ikeni."]
+ ]
+},
+{
+ t:"À la cuisine et à la ferme",
+ but:"Décrire les goûts et les gestes de la cuisine et de la ferme.",
+ body:[
+  "Quelques produits d'abord : <span class=\"ta\">aigam</span> (le bouillon), <span class=\"ta\">gijre</span> (l'orange, le fruit : la couleur se dit <span class=\"ta\">rovaj</span>) et <span class=\"ta\">zrajit</span>, l'alcool, qui a donné <span class=\"ta\">zrajiti</span>, ivre.",
+  "Le petit du cochon se forme comme les autres petits : <span class=\"ta\">ma'pograt</span>, le porcelet.",
+  "<b>-i</b> dit le goût ou l'odeur : <span class=\"ta\">shobi'i</span> (fruité), <span class=\"ta\">jimeti</span> (laiteux), <span class=\"ta\">dojni</span> (huileux), <span class=\"ta\">marhi</span> (qui sent le poisson). Et <span class=\"ta\">varozay</span> : sans sucre, un mot qu'un Khajiit prononce à contrecœur.",
+  "<b>-ith</b> change le produit en geste : <span class=\"ta\">seduv</span> (épice) → <span class=\"ta\">seduvith</span> (épicer), <span class=\"ta\">alku</span> (bouteille) → <span class=\"ta\">alkith</span> (mettre en bouteille), <span class=\"ta\">sronup</span> (jus) → <span class=\"ta\">sronupith</span> (presser), <span class=\"ta\">jimetu</span> (lait) → <span class=\"ta\">jimetith</span> (traire), <span class=\"ta\">dojne</span> (huile) → <span class=\"ta\">dojnith</span> (huiler)."
+ ],
+ voc:[
+  ["aigam","bouillon"],["gijre","orange (le fruit)"],["zrajit","alcool"],["ma'pograt","porcelet"],["jeki","riche en viande"],["jimeti","laiteux"],["dojni","huileux"],["shobi'i","fruité"],
+  ["pihalki","au fromage"],["marhi","qui sent le poisson"],["varozay","sans sucre"],["seduvith","épicer"],["alkith","mettre en bouteille"],["sronupith","presser (un fruit)"],["jimetith","traire"],["dojnith","huiler"]
+ ],
+ ex:[
+  ["Tajiit ras fa fith aigam.","Le cuisinier fait un bouillon chaud."],
+  ["Ahziss qashar fa gijre.","J'épluche une orange."],
+  ["Zrajit vaba may'a dorr ma'a.","L'alcool est mauvais pour les enfants."],
+  ["Ma'pograt mavos pograt.","Le porcelet suit le cochon."],
+  ["Jajo shamep vaba zira jeki.","Cette soupe est très riche en viande."],
+  ["Jajo jhakri vaba jimeti.","Ce thé est laiteux."],
+  ["Jajo marha vaba bisha dojni.","Ce poisson est trop huileux."],
+  ["Jajo vato vaba shobi'i.","Ce vin est fruité."],
+  ["Ahziss kefa pihalki barij.","J'aime le pain au fromage."],
+  ["Jer tena vara marhi.","Tes mains sentent le poisson."],
+  ["Ahziss toja varozay jhakri.","Je bois du thé sans sucre."],
+  ["Tajiit seduvith jeke.","Le cuisinier épice la viande."],
+  ["Sojiit alkith pajap.","Le brasseur met la bière en bouteille."],
+  ["Ahziss sronupith qo wiza.","Je presse deux citrons."],
+  ["Famer jimetith mezuba raj oonpal.","Le fermier trait les vaches chaque matin."],
+  ["Drelkiit dojnith kurodat.","Le forgeron huile la serrure."]
+ ],
+ quiz:[
+  ["« Gijre » est…",["un porcelet","une orange","un bouillon"],1],
+  ["« Varozay » veut dire…",["très sucré","sans sucre","sans sel"],1],
+  ["« Le fermier trait les vaches » :",["Famer jimetith mezuba.","Famer dojnith mezuba.","Famer alkith mezuba."],0],
+  ["« Marhi » se dit de ce qui…",["sent le fromage","sent le poisson","est plein d'huile"],1]
+ ],
+ oral:[
+  ["J'épluche une orange.","Ahziss qashar fa gijre."],
+  ["Ce vin est fruité.","Jajo vato vaba shobi'i."],
+  ["Du thé sans sucre.","Varozay jhakri."]
+ ]
+},
+{
+ t:"Du nom au geste",
+ but:"Changer un nom ou un adjectif en verbe avec -ith.",
+ body:[
+  "La terminaison <b>-ith</b> fait un verbe de presque tout. D'un nom : <span class=\"ta\">gano</span> (question) → <span class=\"ta\">ganith</span> (questionner) ; <span class=\"ta\">gurosh</span> (poison) → <span class=\"ta\">guroshith</span> (empoisonner) ; <span class=\"ta\">takji</span> (marteau) → <span class=\"ta\">takjith</span> (marteler) ; <span class=\"ta\">esh</span> (nid) → <span class=\"ta\">eshith</span> (nicher).",
+  "D'un adjectif : <span class=\"ta\">baso</span> (simple) → <span class=\"ta\">basith</span> (simplifier) ; <span class=\"ta\">saba</span> (difficile) → <span class=\"ta\">sabith</span> (compliquer) ; <span class=\"ta\">mali</span> (ennuyeux) → <span class=\"ta\">malith</span> (ennuyer) ; <span class=\"ta\">kuji</span> (en colère) → <span class=\"ta\">kujith</span> (fâcher).",
+  "La voyelle finale tombe toujours : <span class=\"ta\">paj</span> garde tout (<span class=\"ta\">pajith</span>, héberger), mais <span class=\"ta\">drelka</span> (métal) devient <span class=\"ta\">drelkith</span> : travailler le métal, forger.",
+  "Ces verbes se conjuguent comme les autres : <span class=\"ta\">guroshithka</span> (a empoisonné), <span class=\"ta\">pajithse</span> (hébergera), <span class=\"ta\">sabithoh</span> (ne complique pas)."
+ ],
+ voc:[
+  ["ganith","questionner, interroger"],["guroshith","empoisonner"],["takjith","marteler"],["pajith","héberger, abriter"],["drelkith","forger"],["basith","simplifier"],["sabith","compliquer"],["pesharith","braver, oser"],
+  ["yarith","envier"],["malith","ennuyer"],["kujith","fâcher, mettre en colère"],["zrimith","briller"],["yadith","résonner"],["eshith","nicher"],["morazith","pécher"],["gajith","faire honte à"]
+ ],
+ ex:[
+  ["Rasiniit ganith dariit.","Le garde questionne le voleur."],
+  ["Egahz guroshithka vato di aran.","Quelqu'un a empoisonné le vin du roi."],
+  ["Drelkiit takjith ra'hara.","Le forgeron martèle l'acier."],
+  ["Ikepa pajith za'yariit.","L'auberge héberge les caravaniers."],
+  ["Ahziss ahnurr drelkith khelija.","Mon père forge des épées."],
+  ["Korniit basith gelwi dorr deliit.","Le maître simplifie la phrase pour l'élève."],
+  ["Sabithoh jer vijah !","Ne complique pas ta vie !"],
+  ["Pelin pesharith torfo.","Le chevalier brave la tempête."],
+  ["Ahziss yarith jer khito.","J'envie ton talent."],
+  ["Jajo purna malith ahziss.","Cette histoire m'ennuie."],
+  ["Jer yosha kujith ahziss.","Tes mensonges me fâchent."],
+  ["Silla'a zrimith shabar ayath.","Les étoiles brillent dans le ciel."],
+  ["Ahziss ros yadith shabar basik.","Ma voix résonne dans la grotte."],
+  ["Apasha eshith shabar ra'shan.","Les oiseaux nichent dans l'arbre."],
+  ["Dariit morazith q'zi jan dar.","Le voleur pèche quand il vole."],
+  ["Jer qoj gajith jer epako.","Ta peur fait honte à ta famille."]
+ ],
+ quiz:[
+  ["« Ganith » vient de « gano », la question, et veut dire…",["questionner","deviner","répondre"],0],
+  ["« Compliquer » :",["sabith","basith","malith"],0],
+  ["« Les étoiles brillent » :",["Silla'a yadith.","Silla'a eshith.","Silla'a zrimith."],2],
+  ["« Guroshithka » veut dire…",["a empoisonné","empoisonnera","n'empoisonne pas"],0]
+ ],
+ oral:[
+  ["Les étoiles brillent.","Silla'a zrimith."],
+  ["Cette histoire m'ennuie.","Jajo purna malith ahziss."],
+  ["Ne complique pas.","Sabithoh."]
+ ]
+},
+{
+ t:"L'adieu du maître",
+ but:"Remercier ton maître et lui dire au revoir.",
+ body:[
+  "Dernière halte du chemin : ton maître te laisse partir. Pour lui répondre, il te faut des noms, et tu sais les fabriquer : <b>-na</b> change un verbe ou un adjectif en nom.",
+  "<span class=\"ta\">wano</span> (se reposer) → <span class=\"ta\">wanona</span> (le repos) ; <span class=\"ta\">yato</span> (rencontrer) → <span class=\"ta\">yatona</span> (la rencontre) ; <span class=\"ta\">dayth</span> (faire confiance) → <span class=\"ta\">daythna</span> (la confiance) ; <span class=\"ta\">saba</span> (difficile) → <span class=\"ta\">sabana</span> (la difficulté).",
+  "<span class=\"ta\">korna'a</span>, les enseignements, est simplement le pluriel de <span class=\"ta\">korna</span>, la connaissance.",
+  "Et après ? Il reste à parler. <span class=\"ta\">Kha'jay draqith jer</span> : que les lunes te guident."
+ ],
+ dialogue:[
+  ["Korniit","Dras'kay, deliit. Jer khisro hano jajopal.","Bonjour, élève. Ton voyage finit aujourd'hui."],
+  ["Toi","Tonshe dorr jer korna'a, korniit.","Merci pour tes enseignements, maître."],
+  ["Korniit","Jer raba shurh'dona an dosana.","Tu as du courage et de la curiosité."],
+  ["Toi","Ahziss raber na sabana'a.","J'avais beaucoup de difficultés."],
+  ["Korniit","Raj sabana rabiba fa rathana.","Chaque difficulté a une solution."],
+  ["Toi","Kaaka ahziss yuj saj dal ?","Que dois-je faire maintenant ?"],
+  ["Korniit","Fatu, wanona. Arra, pur ta'agra wo tsin'ra khajiit.","D'abord, du repos. Puis parle ta'agra avec tous les Khajiits."],
+  ["Toi","Ahziss rajasohse jajo yatona.","Je n'oublierai pas cette rencontre."],
+  ["Korniit","Sri fa do anpana di ahzirr.","Garde un bon souvenir de nous."],
+  ["Toi","Jer raba ahziss daythna, raj'kono.","Tu as ma confiance, toujours."],
+  ["Korniit","Ahziss rabi fa zavina, jer yajose.","J'ai une certitude : tu réussiras."],
+  ["Toi","Gadana, korniit. Kha'jay draqith jer.","Au revoir, maître. Que les lunes te guident."],
+  ["Korniit","Sala kha'jay, trevan. Jer narase fano.","Lunes radieuses, ami. Tu ne seras pas seul."]
+ ],
+ voc:[
+  ["korna'a","enseignements"],["shurh'dona","courage"],["dosana","curiosité"],["sabana","difficulté"],["wanona","repos"],["yatona","rencontre, réunion"],["anpana","souvenir"],["daythna","confiance"],
+  ["fanona","solitude"],["zaiguna","sommeil"],["vituna","perte"],["bebana","louange, éloge"],["thzana","attente"],["basona","simplicité"],["tawana","équilibre"],["zavina","certitude"]
+ ],
+ ex:[
+  ["Tonshe dorr jer korna'a.","Merci pour tes enseignements."],
+  ["Jer raba shurh'dona.","Tu as du courage."],
+  ["Dosana vaba bidana di korna.","La curiosité est le début de la connaissance."],
+  ["Raj sabana rabiba fa rathana.","Chaque difficulté a une solution."],
+  ["Ahziss deqe wanona.","J'ai besoin de repos."],
+  ["Ahziss rajasohse jajo yatona.","Je n'oublierai pas cette rencontre."],
+  ["Sri fa do anpana di ahzirr.","Garde un bon souvenir de nous."],
+  ["Jer raba ahziss daythna.","Tu as ma confiance."],
+  ["Fanona vaba hokoh.","La solitude est lourde."],
+  ["Fa do zaiguna vaba fa alkalai.","Un bon sommeil est un remède."],
+  ["Vituna di fa trevan vaba ranseji.","La perte d'un ami est douloureuse."],
+  ["Jer derabi jajo bebana.","Tu mérites cette louange."],
+  ["Thzana vabera suta.","L'attente a été longue."],
+  ["Ahziss kefa basona di jajo paj.","J'aime la simplicité de cette maison."],
+  ["Tawana vakiz zrishna an wanona vaba irot.","L'équilibre entre le travail et le repos est important."],
+  ["Ahziss rabi fa zavina, jer yajose.","J'ai une certitude : tu réussiras."]
+ ],
+ quiz:[
+  ["Dans le dialogue, que conseille d'abord le maître ?",["un combat","du repos","un long voyage"],1],
+  ["« Merci pour tes enseignements » :",["Tonshe dorr jer korna'a.","Tonshe dorr jer bebana.","Tonshe dorr jer sabana'a."],0],
+  ["« Yatona » vient de « yato » et veut dire…",["une rencontre","un souvenir","une attente"],0],
+  ["« Tu as ma confiance » :",["Jer raba ahziss daythna.","Jer raba ahziss fanona.","Jer raba ahziss zavina."],0]
+ ],
+ oral:[
+  ["Merci pour tes enseignements.","Tonshe dorr jer korna'a."],
+  ["J'ai besoin de repos.","Ahziss deqe wanona."],
+  ["Tu as ma confiance.","Jer raba ahziss daythna."]
+ ]
 }
 ];
 /** Les ciels : douze leçons chacun. [nom, ce que l'on y apprend] */
@@ -3300,7 +3840,8 @@ const CIELS=[
  ["Le ciel de Tamriel","Les terres, les peuples et les dieux"],
  ["Le ciel des sages","Le corps, le cœur et l'esprit"],
  ["Le ciel des lunes","La langue fine et l'âme khajiit"],
- ["Le ciel des griffes","La guerre, les royaumes et les gestes"]
+ ["Le ciel des griffes","La guerre, les royaumes et les gestes"],
+ ["Le ciel des maîtres","Les mots rares et l'art d'en fabriquer"]
 ];
 /** Noms propres : ils gardent leur majuscule sur les tuiles, même en tête de phrase. */
 const PROPRES=["Elsweyr","Zakhar","Tamriel","Torval","Skyrim","Cyrodiil","Azurah","Alkosh","Khenarthi","Lorkhaj","Sheggorath","Rajhin","Mara","Ra'Zakhar","Ma'Zakhar","Dro'Zakhar","Garesh","Fadomai","Hermorah","Merrunz","Mafala","Sangiin","S'rendarr","Pa'alatiin","Quin-al","Anequina","Pellitine","Jode","Jone","Bordeciel","Yokuda"];

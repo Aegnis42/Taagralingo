@@ -97,8 +97,8 @@ button{cursor:pointer}
 .rangee .mini{width:56px;height:4px;background:#2c3338}.rangee .mini i{display:block;height:100%;background:var(--or)}
 /* Le choix du ciel : douze constellations par ciel */
 .cieux{display:grid;justify-items:center;gap:6px;margin:18px auto 0;padding:0 16px;text-align:center;text-shadow:0 1px 6px #000}
-.pastilles{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
-.pastilles button{position:relative;isolation:isolate;width:46px;height:46px;padding:0;border:0;background:none;color:var(--gris);font:500 21px/1 var(--titre);letter-spacing:.04em}
+.pastilles{display:flex;justify-content:center;gap:4px;min-width:0;max-width:100%}
+.pastilles button{position:relative;isolation:isolate;width:46px;min-width:0;height:46px;padding:0;border:0;background:none;color:var(--gris);font:500 21px/1 var(--titre);letter-spacing:.04em}
 .pastilles button::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;transform:rotate(45deg);border:1.5px solid var(--filet);background:#0a0d10d9}
 .pastilles button:hover{color:#fff}.pastilles button:hover::before{border-color:var(--givre)}
 .pastilles .fait{color:var(--or)}.pastilles .fait::before{border-color:var(--or)}
@@ -278,4 +278,5 @@ footer p{max-width:62ch;font-size:16px}
  .atouts{grid-template-columns:1fr 1fr;row-gap:28px}
 }
 @media(max-width:560px){.marque{font-size:22px}.pastilles{gap:0}.pastilles button{width:42px;font-size:19px}.pastilles button::before{width:26px;height:26px;margin:-13px 0 0 -13px}.cieux strong{font-size:27px}.chapitre{font-size:29px}#compteurs{gap:7px;font-size:20px}#compteurs span{gap:3px}.voute{grid-template-columns:30px minmax(0,1fr) 30px}.voisine{width:30px}.plaque .rang-joueur{display:none}.figure{height:390px;margin:20px 24px 46px}.noeud{font-size:19px;width:84px;margin-left:-42px}.plaque{padding:9px 14px;gap:8px 20px}.num{font-size:34px}.plaque .jauge{width:110px}#annonces div{padding-inline:34px;font-size:25px}}
+@media(max-width:350px){.pastilles button{font-size:17px}.pastilles button::before{width:22px;height:22px;margin:-11px 0 0 -11px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
