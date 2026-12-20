@@ -13,10 +13,11 @@ function nettoyer(d) {
   const o = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {}, n = (x, defaut = 0) => Number.isFinite(x) ? Math.max(0, Math.round(x)) : defaut;
   const nombres = x => Object.fromEntries(Object.entries(o(x)).filter(([, v]) => Number.isFinite(v)));
   d = o(d);
-  const eus = [...new Set(Array.isArray(d.achats) ? d.achats : [])], achats = [...TOUTES_COUPES.filter(e => !e[2]).map(e => e[0]), ...eus.filter(x => TOUTES_COUPES.some(e => e[0] === x))];
+  const eus = [...new Set(Array.isArray(d.achats) ? d.achats : [])], achats = [...A_VENDRE.filter(e => !e[2]).map(e => e[0]), ...eus.filter(x => A_VENDRE.some(e => e[0] === x))];
   const rendu = eus.reduce((t, x) => t + (Object.hasOwn(REPRIS, x) ? REPRIS[x] : 0), 0), allure = apparence(d);
   if (allure.coupe && !achats.includes(allure.coupe)) allure.coupe = 'B14';
   if (allure.coiffe && !achats.includes(allure.coiffe)) allure.coiffe = 'FB18';
+  for (const [t, n] of Object.entries(allure.robes)) if (!achats.includes(`${t}-${n}`)) delete allure.robes[t];
   return { fait: nombres(d.fait), coffres: nombres(d.coffres), jours: nombres(d.jours), rates: nombres(d.rates), pieces: n(d.pieces) + rendu, rendu: n(d.rendu) + rendu, xp: n(d.xp), but: [15, 30, 60].includes(d.but) ? d.but : 30,
     discret: d.discret === true, ...allure,
     son: d.son !== false, micro: d.micro !== false, achats: [...new Set(achats)], atouts: ATOUTS.map(a => a[0]).filter(x => Array.isArray(d.atouts) && d.atouts.includes(x)),
@@ -512,36 +513,45 @@ function pageClassement() {
 }
 
 // ───────── Apparence ─────────
-let onglet = 'corps', rayon = 'courtes', essai = null; // essai : coiffure pas encore achetée, montrée sur le portrait
+let onglet = 'corps', rayon = '', essai = null; // essai : coiffure ou robe pas encore achetée, montrée sur le portrait
 const ONGLETS = { corps: 'Corps', coupe: 'Coiffure' };
 const volets = (l, choisi, data, nom) => `<div class="volets rayons" role="group" aria-label="${nom}">${Object.entries(l).map(([k, t]) => `<button type="button" id="${data}-${k}" data-${data}="${k}" aria-pressed="${choisi === k}">${t}</button>`).join('')}</div>`;
 const oeil = (a, b) => `<i style="background:radial-gradient(circle,#0c0705 22%,${a} 26%,${b} 70%)"></i>`;
 function pageApparence() {
-  const g = P.genre || 'homme', moi = { ...P, genre: g, tete: lesTetes(g)[P.tete] ? P.tete : 'classique' }, cc = champCoupe(g), e = essai && lesCoupes(g).find(x => x[0] === essai);
-  const choix = (champ, id, contenu, nom) => `<button type="button" id="ap-${champ}-${id}" data-ap="${champ}" data-v="${id}" aria-pressed="${(champ === cc && essai ? essai : moi[champ]) === id}">${contenu}<span>${nom}</span></button>`;
+  const g = P.genre || 'homme', moi = { ...P, genre: g, tete: laTete({ ...P, genre: g }) }, cc = champCoupe(g), e = essai && A_VENDRE.find(x => x[0] === essai);
+  const vu = e ? { ...moi, ...porter(e[0], moi) } : moi, robes = ROBES[moi.tete]; // vu : le portrait, article essayé compris
+  const choix = (champ, id, contenu, nom) => `<button type="button" id="ap-${champ}-${id}" data-ap="${champ}" data-v="${id}" aria-pressed="${(champ === 'robe' ? laRobe(vu)[0] : champ === cc ? vu[cc] : moi[champ]) === id}">${contenu}<span>${nom}</span></button>`;
+  const aVendre = (id, nom, prix) => P.achats.includes(id) ? nom : `${nom} <b class="prix">${ico('piece')}${prix}</b>`;
   const corps = {
     corps: () => `<h3>Genre</h3><div class="options">${Object.entries(GENRES).map(([k, t]) => choix('genre', k, guide('calme', { ...moi, genre: k }, true), t)).join('')}</div>
-    <h3>Tête</h3><div class="options">${Object.entries(lesTetes(g)).map(([k, t]) => choix('tete', k, guide('calme', { ...moi, tete: k }, true), t[0])).join('')}</div><h3>Yeux</h3><div class="options teintes">${Object.entries(YEUX).map(([k, y]) => choix('yeux', k, oeil(y[1], y[2]) + (y[3] ? oeil(y[3], y[4]) : ''), y[0])).join('')}</div>
-    <h3>Pelage</h3><div class="options">${Object.keys(PELAGES).map(k => choix('pelage', k, guide('calme', { ...moi, pelage: k }, true), lePelage({ ...moi, pelage: k })[0])).join('')}</div>`,
+    <h3>Tête</h3><div class="options">${Object.entries(lesTetes(g)).map(([k, t]) => choix('tete', k, guide('calme', { ...moi, tete: k }, true), t[0])).join('')}</div>${robes
+      ? `<h3>Pelage</h3><div class="options">${robes.map(([n, nom, prix]) => choix('robe', n, guide('calme', { ...moi, robes: { ...moi.robes, [moi.tete]: n } }, true), aVendre(`${moi.tete}-${n}`, nom, prix))).join('')}</div>`
+      : `<h3>Yeux</h3><div class="options teintes">${Object.entries(YEUX).map(([k, y]) => choix('yeux', k, oeil(y[1], y[2]) + (y[3] ? oeil(y[3], y[4]) : ''), y[0])).join('')}</div>
+    <h3>Pelage</h3><div class="options">${Object.keys(PELAGES).map(k => choix('pelage', k, guide('calme', { ...moi, pelage: k }, true), lePelage({ ...moi, pelage: k })[0])).join('')}</div>`}`,
     coupe: () => `<h3>Couleur</h3><div class="options teintes">${choix('teinte', '', '', 'Comme le pelage')}${TEINTES_POIL.map(([k, nom, f, b, c]) => choix('teinte', k, `<i style="background:linear-gradient(135deg,${c},${b} 55%,${f})"></i>`, nom)).join('')}</div>
-    ${Object.entries(lesRayons(g)).map(([r, titre], i) => `<h3>${titre}</h3><div class="options">${i ? '' : choix(cc, '', guide('calme', { ...moi, [cc]: '' }, true), 'Poil ras')}${lesCoupes(g).filter(x => x[3] === r).map(([id, nom, prix]) => choix(cc, id, guide('calme', { ...moi, [cc]: id }, true), P.achats.includes(id) ? nom : `${nom} <b class="prix">${ico('piece')}${prix}</b>`)).join('')}</div>`).join('')}`
+    ${Object.entries(lesRayons(g)).map(([r, titre], i) => `<h3>${titre}</h3><div class="options">${i ? '' : choix(cc, '', guide('calme', { ...moi, [cc]: '' }, true), 'Poil ras')}${lesCoupes(g).filter(x => x[3] === r).map(([id, nom, prix]) => choix(cc, id, guide('calme', { ...moi, [cc]: id }, true), aVendre(id, nom, prix))).join('')}</div>`).join('')}`
   }[onglet]();
-  return `<div class="page apparence"><div class="portrait">${guide('calme', { ...moi, ...(e ? { [cc]: e[0] } : {}) })}${e
+  return `<div class="page apparence"><div class="portrait">${guide('calme', vu)}${e
     ? `<p>${P.pieces < e[2] ? `Il te manque ${e[2] - P.pieces} pièce${e[2] - P.pieces > 1 ? 's' : ''} d'or pour l'acheter.` : `Tu as ${P.pieces} pièces d'or.`}</p><div class="actions"><button type="button" class="btn or" id="ap-acheter" data-achat="${e[0]}" ${P.pieces < e[2] ? 'disabled' : ''}>Acheter ${ico('piece')}${e[2]}</button><button type="button" class="btn doux" id="ap-reposer" data-ap="reposer">Reposer</button></div>`
     : '<button type="button" class="btn doux" id="ap-hasard" data-ap="hasard">Au hasard</button>'}</div><div>
     <h1>Ton Khajiit</h1>${volets(ONGLETS, onglet, 'onglet', "Parties de l'apparence")}${corps}</div></div>`;
 }
 /** Redessine la page sans bouger, et rend le clavier au bouton touché. */
 function surPlace(id) { const y = scrollY; afficher(); scrollTo(0, y); $(id)?.focus({ preventScroll: true }); }
+/** Le bouton d'un article du marchand dans la page d'apparence. */
+const boutonArticle = id => { const r = ROBES_VENDUES.find(x => x[0] === id); return r ? `ap-robe-${id.slice(r[3].length + 1)}` : `ap-${champCoupe(P.genre)}-${id}`; };
 function changerApparence(champ, v) {
-  if (champ === 'reposer') { const e = essai; essai = null; return surPlace(`ap-${champCoupe(P.genre)}-${e}`); }
-  if (champ === champCoupe(P.genre) && v && !P.achats.includes(v)) { essai = v; surPlace(`ap-${champ}-${v}`); if (innerWidth <= 880) document.querySelector('.portrait').scrollIntoView({ block: 'center' }); return; }
+  if (champ === 'reposer') { const e = essai; essai = null; return surPlace(boutonArticle(e)); }
+  const tete = laTete(P), article = champ === 'robe' ? `${tete}-${v}` : champ === champCoupe(P.genre) ? v : '';
+  if (article && !P.achats.includes(article)) { essai = article; surPlace(`ap-${champ}-${v}`); if (innerWidth <= 880) document.querySelector('.portrait').scrollIntoView({ block: 'center' }); return; }
   if (champ !== 'teinte') essai = null; // la couleur se choisit aussi pendant un essai
   if (champ === 'hasard') {
     const un = l => l[Math.random() * l.length | 0];
-    const genre = un(Object.keys(GENRES));
-    Object.assign(P, { genre, tete: un(Object.keys(lesTetes(genre))), pelage: un(Object.keys(PELAGES)), yeux: un(Object.keys(YEUX)), coupe: un(['', ...COUPES.map(c => c[0]).filter(c => P.achats.includes(c))]), coiffe: un(['', ...COUPES_FEMME.map(c => c[0]).filter(c => P.achats.includes(c))]), teinte: un(['', '', ...TEINTES_POIL.map(t => t[0])]) });
-  } else { P[champ] = v; P.genre ||= 'homme'; }
+    const genre = un(Object.keys(GENRES)), t = un(Object.keys(lesTetes(genre)));
+    if (ROBES[t]) P.robes = { ...P.robes, [t]: un(ROBES[t].map(r => r[0]).filter(n => P.achats.includes(`${t}-${n}`))) };
+    Object.assign(P, { genre, tete: t, pelage: un(Object.keys(PELAGES)), yeux: un(Object.keys(YEUX)), coupe: un(['', ...COUPES.map(c => c[0]).filter(c => P.achats.includes(c))]), coiffe: un(['', ...COUPES_FEMME.map(c => c[0]).filter(c => P.achats.includes(c))]), teinte: un(['', '', ...TEINTES_POIL.map(t => t[0])]) });
+  } else if (champ === 'robe') P.robes = { ...P.robes, [tete]: v };
+  else { P[champ] = v; P.genre ||= 'homme'; }
   garder(); surPlace(champ === 'hasard' ? 'ap-hasard' : `ap-${champ}-${v}`);
 }
 function pageHeros() {
@@ -572,11 +582,17 @@ function finirGrimoire() {
   d.insertAdjacentHTML('beforeend', chapitre(+d.dataset.lecon)); plusTard(finirGrimoire);
 }
 function pageBoutique() {
-  const moi = { ...P, genre: P.genre || 'homme' }, cc = champCoupe(P.genre), leRayon = lesRayons(P.genre)[rayon] ? rayon : 'courtes';
-  return `<div class="page"><h1>L'étal du marchand</h1><p>Le marchand coiffe les voyageurs contre les pièces gagnées en chemin. Tu as ${P.pieces} pièce${P.pieces > 1 ? 's' : ''} d'or.</p>${P.rendu ? `<p class="sens">Il a repris tes anciens habits et t'a rendu ${P.rendu} pièces.</p>` : ''}${volets(lesRayons(P.genre), leRayon, 'rayon', 'Rayons')}<div class="etal">${lesCoupes(P.genre).filter(x => x[3] === leRayon).map(([id, nom, prix]) => {
-    const a = P.achats.includes(id), porte = P[cc] === id;
-    return `<div class="carte">${guide('calme', { ...moi, [cc]: id }, true)}<h3>${nom}</h3><button type="button" class="btn ${a ? 'doux' : 'or'}" id="a-${id}" data-achat="${id}" ${porte || (!a && P.pieces < prix) ? 'disabled' : ''}>${porte ? 'Portée' : a ? 'Porter' : `${ico('piece')}${prix}`}</button></div>`;
-  }).join('')}</div></div>`;
+  const moi = { ...P, genre: P.genre || 'homme' }, cc = champCoupe(P.genre), tetes = lesTetes(moi.genre), designs = Object.keys(tetes).filter(t => ROBES[t]);
+  // Les pelages des nouveaux designs ont leur rayon, le premier, là où le genre en a.
+  const rayons = { ...(designs.length ? { pelages: 'Pelages' } : {}), ...lesRayons(P.genre) }, leRayon = rayons[rayon] ? rayon : Object.keys(rayons)[0];
+  const carte = (id, nom, prix, porte) => {
+    const a = P.achats.includes(id);
+    return `<div class="carte">${guide('calme', { ...moi, ...porter(id, moi) }, true)}<h3>${nom}</h3><button type="button" class="btn ${a ? 'doux' : 'or'}" id="a-${id}" data-achat="${id}" ${porte || (!a && P.pieces < prix) ? 'disabled' : ''}>${porte || (a ? 'Porter' : `${ico('piece')}${prix}`)}</button></div>`;
+  };
+  const etal = leRayon === 'pelages'
+    ? designs.map(t => `<h3>${tetes[t][0]}</h3><div class="etal">${ROBES[t].map(([n, nom, prix]) => carte(`${t}-${n}`, nom, prix, laTete(moi) === t && laRobe(moi, t)[0] === n && 'Porté')).join('')}</div>`).join('')
+    : `<div class="etal">${lesCoupes(P.genre).filter(x => x[3] === leRayon).map(([id, nom, prix]) => carte(id, nom, prix, P[cc] === id && 'Portée')).join('')}</div>`;
+  return `<div class="page boutique"><h1>L'étal du marchand</h1><p>${designs.length ? 'Le marchand vend pelages et coiffures' : 'Le marchand coiffe les voyageurs'} contre les pièces gagnées en chemin. Tu as ${P.pieces} pièce${P.pieces > 1 ? 's' : ''} d'or.</p>${P.rendu ? `<p class="sens">Il a repris tes anciens habits et t'a rendu ${P.rendu} pièces.</p>` : ''}${volets(rayons, leRayon, 'rayon', 'Rayons')}${etal}</div>`;
 }
 
 // ───────── Compte ─────────
@@ -750,9 +766,9 @@ $('vue').addEventListener('click', ev => {
   } else if (LIBRES.includes(n)) commencer(n);
   else if (n) ouverte(halte(n)) ? commencer(n) : demander('Étoile éteinte', '<p>Allume d\'abord l\'étoile précédente. Tu connais déjà cette étape ? Remporte son combat : il est ouvert et valide tout le reste.</p>', [['Compris', ''], ['Combattre', 'doux', () => commencer(halte(n).c + 'e')]]);
   else if (achat) {
-    const [id, , prix] = TOUTES_COUPES.find(x => x[0] === achat);
+    const [id, , prix] = A_VENDRE.find(x => x[0] === achat);
     if (!P.achats.includes(id)) { if (P.pieces < prix) return; P.pieces -= prix; P.achats = [...P.achats, id]; }
-    P.genre ||= 'homme'; P[champCoupe(P.genre)] = id; essai = null; bilan(); garder(); surPlace(location.hash === '#apparence' ? `ap-${champCoupe(P.genre)}-${id}` : 'a-' + id);
+    P.genre ||= 'homme'; Object.assign(P, porter(id, P)); essai = null; bilan(); garder(); surPlace(location.hash === '#apparence' ? boutonArticle(id) : 'a-' + id);
   }
 });
 $('vue').addEventListener('change', ev => {

@@ -55,7 +55,7 @@ button{cursor:pointer}
 .guide img{position:absolute;inset:0;width:100%;height:100%;user-select:none}
 /* Coiffures posées sur les autres têtes : décalage, puis échelle */
 .t-elance,.t-ancien,.t-lynx,.t-fauve{transform-origin:0 0}.t-elance{transform:translate(.87%,2.98%) scale(.905,.91)}.t-ancien{transform:translate(-6.59%,.02%) scale(1.05,.95)}.t-lynx{transform:translate(-1.77%,6.44%) scale(.95,.88)}.t-fauve{transform:translate(-9.7%,.13%) scale(1.1,1.04)}
-.tf-classique,.tf-ancien,.tf-lynx,.tf-fauve{transform-origin:0 0}.tf-classique,.tf-ancien{transform:translate(10.36%,.53%) scale(.86,.95)}.tf-lynx{transform:translate(3.81%,6.25%) scale(.92)}.tf-fauve{transform:translate(-1.99%,-2.56%) scale(1.03,.99)}
+.tf-classique,.tf-ancien,.tf-lynx,.tf-fauve,.tf-tigree,.tf-siamoise{transform-origin:0 0}.tf-tigree{transform:translate(-.56%,-2.47%) scale(1,1.029)}.tf-siamoise{transform:translate(-.26%,-3.68%) scale(1,1.037)}.tf-classique,.tf-ancien{transform:translate(10.36%,.53%) scale(.86,.95)}.tf-lynx{transform:translate(3.81%,6.25%) scale(.92)}.tf-fauve{transform:translate(-1.99%,-2.56%) scale(1.03,.99)}
 .guide.petit{aspect-ratio:1}.guide.petit>span{inset:0 -4% auto;aspect-ratio:4/5}
 .guide.joie>span{animation:ravi .7s ease-out 2}.guide.triste>span{filter:saturate(.45) brightness(.7);transform:translateY(3%)}@keyframes ravi{40%{transform:translateY(-4%) rotate(1.5deg)}70%{transform:translateY(0) rotate(-1deg)}}
 .hero .guide{width:clamp(150px,21vw,250px);align-self:flex-end;margin:0 2% -4px 0}
@@ -132,7 +132,7 @@ details>div{padding:4px 20px 20px;display:grid;gap:12px}details>div p{max-width:
 summary .no{display:inline-block;min-width:1.6em;color:var(--or)}
 td{padding:6px 24px 6px 0;vertical-align:top}table{border-collapse:collapse}
 .etal{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px}
-.etal .carte{display:grid;justify-items:center;gap:12px;text-align:center}.etal .carte h3{margin:0}.etal .guide{height:180px}
+.boutique h3{margin:30px 0 14px}.boutique h3:first-of-type{margin-top:0}.etal .carte{display:grid;justify-items:center;gap:12px;text-align:center}.etal .carte h3{margin:0}.etal .guide{height:180px}
 .etal .btn{width:100%;padding-inline:20px}.btn .ico-piece{color:inherit}.btn .ico-piece .plein{fill:#d9b065}.btn:disabled .ico-piece .plein{fill:#11161a}
 
 /* Héros : atouts et hauts faits */
