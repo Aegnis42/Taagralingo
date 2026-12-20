@@ -1,5 +1,5 @@
 // Le Khajiit du joueur, en calques superposés : pelage, yeux, coiffure teinte.
-// Les têtes d'avant sont peintes, pelage et yeux à part ; les nouveaux designs sont dessinés d'une pièce (voir ROBES).
+// Les têtes d'avant sont peintes, pelage et yeux à part ; les nouveaux designs sont dessinés d'une pièce, sans coiffure (voir ROBES).
 // Images : images/g (grandes) et images/v (vignettes), même cadre pour tous les calques.
 
 /** À augmenter quand des images changent : les navigateurs les gardent un an. */
@@ -14,10 +14,11 @@ const lesTetes = genre => genre === 'femme' ? TETES_FEMME : TETES;
 /** La tête montrée : celle choisie si ce genre l'a, sinon la classique. */
 const laTete = p => Object.hasOwn(lesTetes(p.genre), p.tete) ? p.tete : 'classique';
 /** Nouveaux designs : la tête est dessinée d'une pièce, yeux compris, et ses couleurs s'achètent chez le marchand.
- *  Par tête : [numéro écrit sous le dessin, nom, prix (0 : offerte à tous), teinte de cheveux assortie]. */
+ *  Par tête : [numéro écrit sous le dessin, nom, prix (0 : offerte à tous)].
+ *  Ces têtes se portent sans coiffure : celles d'avant ne sont pas de leur style, les leurs restent à dessiner. */
 const ROBES = {
-  tigree: [['01', 'Crème', 0, '18'], ['02', 'Sable', 60, '08'], ['06', 'Rousse', 100, '15'], ['07', 'Taupe', 60, '09'], ['11', 'Brune', 80, '05'], ['13', 'Blanche', 150, '11'], ['14', 'Argentée', 120, '17'], ['17', 'Ardoise', 120, '14'], ['18', 'Noire', 150, '04']],
-  siamoise: [['01', 'Lilas', 0, '18'], ['02', 'Caramel', 60, '08'], ['04', 'Abricot', 80, '15'], ['07', 'Brume', 60, '09'], ['09', 'Châtaigne', 80, '05'], ['10', 'Chocolat', 120, '13'], ['14', 'Perle', 100, '17'], ['16', 'Ébène', 160, '07'], ['18', 'Fumée', 140, '14']]
+  tigree: [['01', 'Crème', 0], ['02', 'Sable', 60], ['06', 'Rousse', 100], ['07', 'Taupe', 60], ['11', 'Brune', 80], ['13', 'Blanche', 150], ['14', 'Argentée', 120], ['17', 'Ardoise', 120], ['18', 'Noire', 150]],
+  siamoise: [['01', 'Lilas', 0], ['02', 'Caramel', 60], ['04', 'Abricot', 80], ['07', 'Brume', 60], ['09', 'Châtaigne', 80], ['10', 'Chocolat', 120], ['14', 'Perle', 100], ['16', 'Ébène', 160], ['18', 'Fumée', 140]]
 };
 /** Pelage : [nom, image] pour la femme et la tête classique de l'homme, puis [nom, image] du plus proche pour les autres têtes de l'homme. */
 const PELAGES = {
@@ -83,6 +84,8 @@ function apparence(a) {
 }
 /** La robe portée sur cette tête : celle choisie, sinon la première, offerte. Rien pour une tête d'avant. */
 const laRobe = (p, tete = laTete(p)) => ROBES[tete] && (ROBES[tete].find(r => r[0] === p.robes?.[tete]) || ROBES[tete][0]);
+/** Vrai si cette tête porte des coiffures : toutes, sauf les nouveaux designs pour l'instant. */
+const coiffable = p => !ROBES[laTete(p)];
 /** Ce qui change dans l'apparence quand on porte cet article : une robe (et sa tête) ou une coiffure. */
 const porter = (id, a) => { const r = ROBES_VENDUES.find(x => x[0] === id); return r ? { tete: r[3], robes: { ...a.robes, [r[3]]: id.slice(r[3].length + 1) } } : { [champCoupe(a.genre)]: id }; };
 /** Le pelage tel qu'il est peint sur cette tête : [nom, image]. */
@@ -90,8 +93,8 @@ const lePelage = p => { const tete = laTete(p), robe = laRobe(p, tete); return r
 /** Le personnage. humeur : calme, joie ou triste ; petit : vignette cadrée sur la tête. */
 function guide(humeur = 'calme', a = {}, petit = false) {
   const p = apparence(a), femme = p.genre === 'femme', tete = laTete(p), robe = laRobe(p, tete), [nom, n] = lePelage(p), coupe = p[champCoupe(p.genre)], debut = lesTetes(p.genre)[tete][1];
-  const oreilles = !robe && (femme ? tete === 'fauve' : tete !== 'classique'); // ailleurs, la coiffure laisse déjà la place aux oreilles
+  const oreilles = femme ? tete === 'fauve' : tete !== 'classique'; // ailleurs, la coiffure laisse déjà la place aux oreilles
   const calque = (f, c = '') => `<img${c} src="images/${petit ? 'v' : 'g'}/${f}.webp?v=${VERSION_IMAGES}" alt="" draggable="false"${petit ? ' loading="lazy"' : ''}>`;
-  const cheveux = coupe ? calque(`${femme ? 'f' : 'h'}-coupe-${coupe.slice(-3)}-${p.teinte || (robe ? robe[3] : PELAGES[p.pelage][1])}`, ` class="${femme ? 'tf' : 't'}-${tete}"`) + (oreilles ? calque(`${debut}-oreilles-${n}`) : '') : '';
+  const cheveux = coupe && !robe ? calque(`${femme ? 'f' : 'h'}-coupe-${coupe.slice(-3)}-${p.teinte || PELAGES[p.pelage][1]}`, ` class="${femme ? 'tf' : 't'}-${tete}"`) + (oreilles ? calque(`${debut}-oreilles-${n}`) : '') : '';
   return `<span class="guide ${humeur}${petit ? ' petit' : ''}" role="img" aria-label="Khajiit, ${femme ? 'femme' : 'homme'}, ${nom.toLowerCase()}${humeur === 'joie' ? ', heureux de toi' : humeur === 'triste' ? ', déçu avec toi' : ''}"><span>${calque(`${debut}-pelage-${n}`)}${robe ? '' : calque(`${debut}-yeux-${p.yeux}`)}${cheveux}</span></span>`;
 }
