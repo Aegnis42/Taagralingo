@@ -517,14 +517,15 @@ function pageClassement() {
 let essai = null; // pelage pas encore acheté, montré sur le portrait
 const oeil = (a, b) => `<i style="background:radial-gradient(circle,#0c0705 22%,${a} 26%,${b} 70%)"></i>`;
 function pageApparence() {
-  const moi = { ...P, tete: laTete(P) }, e = essai && A_VENDRE.find(x => x[0] === essai), vu = e ? { ...moi, ...porter(e[0], moi) } : moi; // vu : le portrait, pelage essayé compris
+  const tete = laTete(P), moi = { ...P, tete, genre: TETES[tete][1] }, e = essai && A_VENDRE.find(x => x[0] === essai), vu = e ? { ...moi, ...porter(e[0], moi) } : moi; // vu : le portrait, pelage essayé compris
   const choix = (champ, id, contenu, nom) => `<button type="button" id="ap-${champ}-${id}" data-ap="${champ}" data-v="${id}" aria-pressed="${(champ === 'robe' ? laRobe(vu)[0] : champ === 'iris' ? lIris(moi) : moi[champ]) === id}">${contenu}<span>${nom}</span></button>`;
   const aVendre = (id, nom, prix) => P.achats.includes(id) ? nom : `${nom} <b class="prix">${ico('piece')}${prix}</b>`;
   return `<div class="page apparence"><div class="portrait">${guide('calme', vu)}${e
     ? `<p>${P.pieces < e[2] ? `Il te manque ${e[2] - P.pieces} pièce${e[2] - P.pieces > 1 ? 's' : ''} d'or pour l'acheter.` : `Tu as ${P.pieces} pièces d'or.`}</p><div class="actions"><button type="button" class="btn or" id="ap-acheter" data-achat="${e[0]}" ${P.pieces < e[2] ? 'disabled' : ''}>Acheter ${ico('piece')}${e[2]}</button><button type="button" class="btn doux" id="ap-reposer" data-ap="reposer">Reposer</button></div>`
     : '<button type="button" class="btn doux" id="ap-hasard" data-ap="hasard">Au hasard</button>'}</div><div>
     <h1>Ton Khajiit</h1>
-    <h3>Tête</h3><div class="options">${Object.entries(TETES).map(([k, t]) => choix('tete', k, guide('calme', { ...moi, tete: k }, true), t[0])).join('')}</div>
+    <h3>Genre</h3><div class="options">${Object.entries(GENRES).filter(([g]) => teteDuGenre(g)).map(([g, nom]) => choix('genre', g, guide('calme', { ...moi, tete: g === moi.genre ? tete : teteDuGenre(g) }, true), nom)).join('')}</div>
+    <h3>Tête</h3><div class="options">${Object.entries(TETES).filter(([, t]) => t[1] === moi.genre).map(([k, t]) => choix('tete', k, guide('calme', { ...moi, tete: k }, true), t[0])).join('')}</div>
     <h3>Yeux</h3><div class="options teintes">${choix('iris', '', oeil(...YEUX_DESSINES[moi.tete]), 'Naturels')}${Object.entries(YEUX).map(([k, y]) => choix('iris', k, oeil(y[1], y[2]) + (y[3] ? oeil(y[3], y[4]) : ''), y[0])).join('')}</div>
     <h3>Pelage</h3><div class="options">${ROBES[moi.tete].map(([n, nom, prix]) => choix('robe', n, guide('calme', { ...moi, robes: { ...moi.robes, [moi.tete]: n } }, true), aVendre(`${moi.tete}-${n}`, nom, prix))).join('')}</div></div></div>`;
 }
@@ -538,9 +539,10 @@ function changerApparence(champ, v) {
   if (champ === 'robe' && !P.achats.includes(`${tete}-${v}`)) { essai = `${tete}-${v}`; surPlace(`ap-robe-${v}`); if (innerWidth <= 880) document.querySelector('.portrait').scrollIntoView({ block: 'center' }); return; }
   if (champ !== 'iris') essai = null; // la couleur des yeux se choisit aussi pendant un essai
   if (champ === 'hasard') {
-    const un = l => l[Math.random() * l.length | 0], t = un(Object.keys(TETES));
+    const un = l => l[Math.random() * l.length | 0], g = un(Object.keys(GENRES).filter(x => teteDuGenre(x))), t = un(Object.keys(TETES).filter(k => TETES[k][1] === g));
     Object.assign(P, { tete: t, robes: { ...P.robes, [t]: un(ROBES[t].map(r => r[0]).filter(n => P.achats.includes(`${t}-${n}`))) }, iris: { ...P.iris, [t]: un(['', '', ...Object.keys(YEUX)]) } });
-  } else if (champ === 'tete') P.tete = v;
+  } else if (champ === 'genre') P.tete = TETES[tete][1] === v ? tete : teteDuGenre(v) || tete; // la première tête du genre choisi
+  else if (champ === 'tete') P.tete = v;
   else if (champ === 'robe') P.robes = { ...P.robes, [tete]: v };
   else if (champ === 'iris') P.iris = { ...P.iris, [tete]: v };
   P.tete = laTete(P); P.genre = TETES[P.tete][1]; // dès qu'il la retouche, la tête montrée devient la sienne
@@ -574,11 +576,13 @@ function finirGrimoire() {
   d.insertAdjacentHTML('beforeend', chapitre(+d.dataset.lecon)); plusTard(finirGrimoire);
 }
 function pageBoutique() {
+  // L'étal montre les pelages du genre du joueur : en porter un d'une autre tête la lui donne, et il ne change pas de genre sans le vouloir.
+  const genre = TETES[laTete(P)][1], autre = Object.keys(GENRES).find(g => g !== genre && teteDuGenre(g));
   const carte = (id, nom, prix, porte) => {
     const a = P.achats.includes(id);
     return `<div class="carte">${guide('calme', { ...P, ...porter(id, P) }, true)}<h3>${nom}</h3><button type="button" class="btn ${a ? 'doux' : 'or'}" id="a-${id}" data-achat="${id}" ${porte || (!a && P.pieces < prix) ? 'disabled' : ''}>${porte ? 'Porté' : a ? 'Porter' : `${ico('piece')}${prix}`}</button></div>`;
   };
-  return `<div class="page boutique"><h1>L'étal du marchand</h1><p>Le marchand vend des pelages contre les pièces gagnées en chemin. Tu as ${P.pieces} pièce${P.pieces > 1 ? 's' : ''} d'or.</p>${P.rendu ? `<p class="sens">Il a repris ce qu'il ne vend plus et t'a rendu ${P.rendu} pièces.</p>` : ''}${Object.keys(TETES).map(t => `<h3>${TETES[t][0]}</h3><div class="etal">${ROBES[t].map(([n, nom, prix]) => carte(`${t}-${n}`, nom, prix, laTete(P) === t && laRobe(P, t)[0] === n)).join('')}</div>`).join('')}</div>`;
+  return `<div class="page boutique"><h1>L'étal du marchand</h1><p>Le marchand vend des pelages contre les pièces gagnées en chemin. Tu as ${P.pieces} pièce${P.pieces > 1 ? 's' : ''} d'or.${autre ? ` Il te montre ceux des ${genre}s. Pour ceux des ${autre}s, <a href="#apparence">change de genre</a>.` : ''}</p>${P.rendu ? `<p class="sens">Il a repris ce qu'il ne vend plus et t'a rendu ${P.rendu} pièces.</p>` : ''}${Object.keys(TETES).filter(t => TETES[t][1] === genre).map(t => `<h3>${TETES[t][0]}</h3><div class="etal">${ROBES[t].map(([n, nom, prix]) => carte(`${t}-${n}`, nom, prix, laTete(P) === t && laRobe(P, t)[0] === n)).join('')}</div>`).join('')}</div>`;
 }
 
 // ───────── Compte ─────────
