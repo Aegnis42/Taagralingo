@@ -7,11 +7,12 @@ const VERSION_IMAGES = 3;
 /** Genres, dans l'ordre où l'éditeur les propose. */
 const GENRES = { homme: 'Homme', femme: 'Femme' };
 /** Têtes : [nom, genre]. La clé commence le nom des images. La première est celle de qui n'a rien choisi. */
-const TETES = { tigre: ['Tigré', 'homme'], tigree: ['Tigrée', 'femme'], siamoise: ['Siamoise', 'femme'] };
+const TETES = { tigre: ['Tigré', 'homme'], siamois: ['Siamois', 'homme'], tigree: ['Tigrée', 'femme'], siamoise: ['Siamoise', 'femme'] };
 /** Pelages de chaque tête, vendus chez le marchand : [numéro écrit sous le dessin, nom, prix (0 : offert à tous)].
  *  Images « tête-pelage-numéro ». */
 const ROBES = {
   tigre: [['01', 'Crème', 0], ['03', 'Sable', 60], ['06', 'Roux', 100], ['07', 'Taupe', 60], ['08', 'Fauve', 80], ['09', 'Brun', 100], ['11', 'Beige', 80], ['13', 'Blanc', 150], ['15', 'Argenté', 120]],
+  siamois: [['01', 'Lilas', 0], ['02', 'Caramel', 60], ['07', 'Brume', 60], ['08', 'Noisette', 80], ['10', 'Chocolat', 120], ['12', 'Havane', 140], ['13', 'Givre', 100], ['14', 'Perle', 100], ['16', 'Ébène', 160]],
   tigree: [['01', 'Crème', 0], ['02', 'Sable', 60], ['06', 'Rousse', 100], ['07', 'Taupe', 60], ['11', 'Brune', 80], ['13', 'Blanche', 150], ['14', 'Argentée', 120], ['17', 'Ardoise', 120], ['18', 'Noire', 150]],
   siamoise: [['01', 'Lilas', 0], ['02', 'Caramel', 60], ['04', 'Abricot', 80], ['07', 'Brume', 60], ['09', 'Châtaigne', 80], ['10', 'Chocolat', 120], ['14', 'Perle', 100], ['16', 'Ébène', 160], ['18', 'Fumée', 140]]
 };
@@ -22,7 +23,7 @@ const YEUX = {
   glace: ['Glace', '#c7d6e6', '#7a8896'], azur: ['Azur', '#6ecbf3', '#1a7c9f'], bleu: ['Bleu', '#5d87d7', '#1b3e83'], violette: ['Violette', '#a886cf', '#5d3f7d'], vairons: ['Vairons', '#e99355', '#944900', '#6ecbf3', '#1a7c9f']
 };
 /** Les yeux tels qu'ils sont dessinés sur chaque tête : [centre, bord] de leur pastille. */
-const YEUX_DESSINES = { tigre: ['#85b382', '#466f49'], tigree: ['#b9c38d', '#5d8a6d'], siamoise: ['#a8cfee', '#5b8fc4'] };
+const YEUX_DESSINES = { tigre: ['#85b382', '#466f49'], siamois: ['#62aaef', '#2d63a9'], tigree: ['#b9c38d', '#5d8a6d'], siamoise: ['#a8cfee', '#5b8fc4'] };
 /** Les pelages en articles du marchand : [identifiant « tête-numéro », nom, prix, tête]. */
 const ROBES_VENDUES = Object.entries(ROBES).flatMap(([t, l]) => l.map(([n, nom, prix]) => [`${t}-${n}`, nom, prix, t]));
 /** Tout ce qui s'achète : [identifiant, nom, prix]. */
